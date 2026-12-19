@@ -2369,7 +2369,7 @@ function mornMyCard(){mornResetDaily();const L=MORN.items;const open=L.filter(x=
  h+=open.concat(done).map(it=>'<div class="mItem" style="display:flex;gap:10px;align-items:center'+(it.done?';opacity:.5':'')+'"><input type="checkbox" data-myt="'+it.id+'"'+(it.done?' checked':'')+' style="width:24px;height:24px;flex:none"><div class="mMain" style="flex:1'+(it.done?';text-decoration:line-through':'')+'">'+esc(it.t)+(it.rep?' <span class="muted" style="font-size:12px">↻ daily</span>':'')+'</div><button data-myx="'+it.id+'" style="padding:4px 10px;color:#b00020">✕</button></div>').join('');
  h+='<div style="display:flex;gap:6px;margin-top:8px"><input id="myIn" placeholder="Add your own item…" style="flex:1;min-width:0;padding:10px;font-size:16px"><button id="myAdd" style="padding:10px 14px;font-weight:700">Add</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="myRep" style="width:20px;height:20px">Repeat every day</label>'+(done.length?'<button id="myClr" style="margin-top:6px;padding:8px 12px">Clear '+done.filter(x=>!x.rep).length+' ticked</button>':'');
  return h+'</div>'}
-function mornWire(v){const T=mornTicks();const mr=v.querySelector('#mRef');if(mr)mr.onclick=()=>{if(!PBQ.some(o=>o.op==='mkjob'&&o.morning&&!o.doneAt))pbQ({op:'mkjob',morning:1,lab:'Rebuild the morning list'});secRender()};
+function mornWire(v){const T=mornTicks();v.querySelectorAll('[data-mnote]').forEach(c=>c.onchange=()=>{const r=+c.dataset.mnote;PBQ=PBQ.filter(o=>!(o.op==='cell'&&o.s==='Morning'&&o.r===r&&o.c===1&&!o.doneAt));const t=(c.closest('.mItem')||{}).innerText||'';pbQ({op:'cell',s:'Morning',r,c:1,v:c.checked,l:'note',lab:(c.checked?'✓ ':'Untick ')+t.trim().slice(0,40)});secRender()});const mr=v.querySelector('#mRef');if(mr)mr.onclick=()=>{if(!PBQ.some(o=>o.op==='mkjob'&&o.morning&&!o.doneAt))pbQ({op:'mkjob',morning:1,lab:'Rebuild the morning list'});secRender()};
  v.querySelectorAll('[data-myt]').forEach(c=>c.onchange=()=>{const it=MORN.items.find(x=>x.id===c.dataset.myt);if(it){it.done=c.checked;it.doneDay=mornDay();mornSave();secRender()}});
  v.querySelectorAll('[data-myx]').forEach(b=>b.onclick=()=>{MORN.items=MORN.items.filter(x=>x.id!==b.dataset.myx);mornSave();secRender()});
  const add=()=>{const i=v.querySelector('#myIn');const t=(i.value||'').trim();if(!t)return;MORN.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,rep:!!(v.querySelector('#myRep')||{}).checked,done:false,at:Date.now()});mornSave();secRender();setTimeout(()=>{const n=$('secBody').querySelector('#myIn');if(n)n.focus()},50)};
@@ -2826,7 +2826,7 @@ function secMorning(){const R=SEC.wb.morning||[];const S=x=>String(x==null?'':x)
  const notes=[];const secs=[];let cur=null;let inNotes=false;
  R.forEach((r,i)=>{if(i<2)return;const c=r.slice(0,6).map(S);const a=c[0],rest=c.slice(1).filter(x=>x&&x!=='TRUE'&&x!=='FALSE');
   if(/^notes/i.test(a)){inNotes=true;return}
-  if(inNotes){if(/^ticked notes/i.test(c[1])){inNotes=false;return}if(/^note \/ item$/i.test(c[1]))return;if(c[1])notes.push({t:c[1],d:c[2],done:a==='TRUE'});return}
+  if(inNotes){if(/^ticked notes/i.test(c[1])){inNotes=false;return}if(/^note \/ item$/i.test(c[1]))return;if(c[1]){const po=PBQ.filter(o=>o.op==='cell'&&o.s==='Morning'&&o.r===i+1&&o.c===1&&(!o.doneAt||o.doneAt>(SEC.at||0)-2000)).pop();notes.push({row:i+1,t:c[1],d:c[2],done:po?po.v===true:a==='TRUE',pend:!!po})}return}
   if(a&&a!=='TRUE'&&a!=='FALSE'&&!rest.length){cur={h:a,items:[]};secs.push(cur);return}
   if(cur&&rest.length)cur.items.push(rest)});
  const nothing=x=>x.length===1&&/^(nothing|no supplier stop needed|nothing on the schedule.*)$/i.test(x[0]);
@@ -2849,9 +2849,9 @@ function secMorning(){const R=SEC.wb.morning||[];const S=x=>String(x==null?'':x)
   h+=card(k,sc.h.replace(/\s*\(today\)/i,''),body,items.length,false);
   if(k==='jobs'&&tomorrow.length)h+=card('tomorrow','Tomorrow',tomorrow.map(t=>'<div class="mItem"><div class="mMain">'+esc(t)+'</div></div>').join(''),tomorrow.length,false)});
  if(notes.length){const open=notes.filter(n=>!n.done),done=notes.filter(n=>n.done);
-  h+=card('notes','Notes & reminders',open.concat(done).map(n=>'<div class="mItem mNote'+(n.done?' done':'')+'"><span class="secChk">'+(n.done?'✓':'')+'</span><div class="mMain">'+esc(n.t)+'</div>'+(n.d?'<span class="mQty">'+esc(n.d)+'</span>':'')+'</div>').join(''),open.length,false)}
+  h+=card('notes','Notes & reminders',open.concat(done).map(n=>'<label class="mItem mNote'+(n.done?' done':'')+'" style="cursor:pointer"><input type="checkbox" data-mnote="'+n.row+'"'+(n.done?' checked':'')+' style="width:22px;height:22px;flex:none;margin-right:8px"><div class="mMain">'+esc(n.t)+'</div>'+(n.d?'<span class="mQty">'+esc(n.d)+'</span>':'')+(n.pend?' <span style="color:#e07a00">●</span>':'')+'</label>').join(''),open.length,false)}
  if(!secs.length&&!notes.length)h+='<div class="secCard"><div class="muted">The Morning tab is empty.</div></div>';
- return h+'<div class="muted secFoot">Tick boxes here are just for you and reset each morning. My list stays until you clear it (daily items untick themselves each morning).</div>'}
+ return h+'<div class="muted secFoot">Ticking a note saves it to your sheet; ticked notes drop off the next morning. Other tick boxes here are just for you and reset each morning. My list stays until you clear it (daily items untick themselves each morning).</div>'}
 function secBookings(){const T=SEC.wb.calT||[],R=SEC.wb.calR||[];const out=[];
  for(let i=4;i<T.length;i++){const r=T[i];const job=String(R[i][16]||'').trim();const s=secSerial(r[17]);if(!job||s==null)continue;const e=secSerial(r[18])||s;out.push({job,s,e,time:String(R[i][19]||''),note:String(R[i][20]||'')})}
  const off=[];for(let i=18;i<32&&i<T.length;i++){const s=secSerial(T[i][9]);if(s==null)continue;off.push({s,e:secSerial(T[i][10])||s,label:String(R[i][11]||'Time off')})}
