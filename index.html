@@ -2177,7 +2177,7 @@ function pbSendBar(){const P=pbPending();if(!P.length)return '';const ops=P.map(
  h+=groups.map((g,k)=>'<a class="sendSheet" href="'+esc(SHEET_HOOK+'?pb='+encodeURIComponent(JSON.stringify(g[0])))+'" target="_blank" rel="noopener" data-pbsend="'+esc(JSON.stringify(g[1]))+'">📤 Send '+(groups.length>1?'part '+(k+1)+' of '+groups.length+' ('+g[0].length+')':g[0].length+' change'+(g[0].length>1?'s':''))+' to the sheet</a>').join('');
  return h+'<div class="muted" style="font-size:12px;margin-top:4px">The sheet does the math (parts, hours, prices). Each change takes the sheet about 20–40 seconds. Come back here when it says done — the app re-reads your sheet.</div></div>'}
 function secBook(){const P=SEC.wb.pb;if(!P)return '<div class="secCard"><div class="muted">Tap Refresh to read your price books.</div></div>';
- let h='<div class="calTop" style="margin-bottom:8px"><button data-pbv="job" class="'+(PB.v==='job'?'on':'')+'">Job price books</button><button data-pbv="svc" class="'+(PB.v==='svc'?'on':'')+'">Services ('+P.cat.length+')</button></div>'+pbSyncBar();
+ let h='<div class="calTop" style="margin-bottom:8px"><button data-pbv="job" class="'+(PB.v==='job'?'on':'')+'">Job price books</button><button data-pbv="svc" class="'+(PB.v==='svc'?'on':'')+'">Services ('+pbCatNow().length+')</button></div>'+pbSyncBar();
  return h+(PB.v==='svc'?pbSvcView():pbJobView())}
 function pbJobView(){const P=SEC.wb.pb,j=pbCurJob();let h='<select id="pbJob" style="width:100%;padding:12px;font-size:16px;margin-bottom:8px">'+pbJobs().map(t=>'<option'+(j&&t===j.tab?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
  if(!j)return h+'<div class="secCard muted">No job price books found.</div>';h+=pbTypeCard(j);
