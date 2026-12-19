@@ -579,7 +579,7 @@ async function init(){
  if(!db){clearTimeout(timer);if(cached)goOffline();else useLocal();return}
  offline=false;
  try{db.doc('pricing/book').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.services&&c.services.length){BOOK_G=JSON.parse(JSON.stringify(c));applyPlanBook();try{localStorage.setItem('fpbook',JSON.stringify(c))}catch(e){}render()}}},()=>{})}catch(e){}
- try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(c.jt&&typeof c.jt==='object'){JOBTYPE=JSON.parse(JSON.stringify(c.jt));try{localStorage.setItem('fpjt',JSON.stringify(JOBTYPE))}catch(e){}}if(c.sc&&typeof c.sc==='object'){LEARN=JSON.parse(JSON.stringify(c.sc));try{localStorage.setItem('fpcodes',JSON.stringify(LEARN))}catch(e){}}if(Array.isArray(c.scq)){SCQ=JSON.parse(JSON.stringify(c.scq));try{localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}}if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
+ try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(c.mo&&typeof c.mo==='object'){MORN=Object.assign({items:[],ticks:{}},JSON.parse(JSON.stringify(c.mo)));try{localStorage.setItem('fpmorn',JSON.stringify(MORN))}catch(e){}}if(Array.isArray(c.ho)){HOMEORD=c.ho.slice();try{localStorage.setItem('fphome',JSON.stringify(HOMEORD))}catch(e){}}if(c.jt&&typeof c.jt==='object'){JOBTYPE=JSON.parse(JSON.stringify(c.jt));try{localStorage.setItem('fpjt',JSON.stringify(JOBTYPE))}catch(e){}}if(c.sc&&typeof c.sc==='object'){LEARN=JSON.parse(JSON.stringify(c.sc));try{localStorage.setItem('fpcodes',JSON.stringify(LEARN))}catch(e){}}if(Array.isArray(c.scq)){SCQ=JSON.parse(JSON.stringify(c.scq));try{localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}}if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/hours').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.h&&typeof c.h==='object'){HRSOV=JSON.parse(JSON.stringify(c.h));try{localStorage.setItem('fphrs',JSON.stringify(HRSOV))}catch(e){}render();if(takeoffRedraw)try{takeoffRedraw()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/catalog').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.items){CATALOG=JSON.parse(JSON.stringify(c));applySettings();try{localStorage.setItem('fpcat',JSON.stringify(c))}catch(e){}}}},()=>{})}catch(e){}
  window.claude.use('room').then(r=>{roomApi=r}).catch(()=>{roomApi=null});
@@ -2030,6 +2030,7 @@ function secRender(){const v=$('secBody');if(!v||SEC.cur==='plans')return;secSta
  if(SEC.cur==='supplier')try{rsWire(v)}catch(e){}
  if(SEC.cur==='inventory')try{invWire(v)}catch(e){}
  if(SEC.cur==='scan')try{scanWire(v)}catch(e){}
+ if(SEC.cur==='morning')try{mornWire(v)}catch(e){console.log(e)}
  if(SEC.cur==='book'){try{pbWire(v)}catch(e){console.log(e)}if(PB.v!=='svc'){try{pbWire2(v)}catch(e){console.log(e)}try{pbWire3(v)}catch(e){console.log(e)}}}
  v.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const d=+b.dataset.cm;const t=secDate(secToday());let y=SEC.calM?SEC.calM[0]:t.getUTCFullYear(),m=SEC.calM?SEC.calM[1]:t.getUTCMonth();if(d===0){y=t.getUTCFullYear();m=t.getUTCMonth()}else{m+=d;y+=Math.floor(m/12);m=((m%12)+12)%12}SEC.calM=[y,m];secRender()})}
 
@@ -2331,6 +2332,42 @@ function pbWire3(v){const j=pbCurJob();if(!j)return;
  v.querySelectorAll('[data-pbjt]').forEach(b=>b.onclick=()=>{const t=b.dataset.pbjt;if(t===pbJT(j)&&t!=='tm')return;pbSetType(j,t)});
  const la=v.querySelector('#pbLabAdd');if(la)la.onclick=()=>{const g=pbLabGap(j);if(g>0.01){pbQ({op:'addsvc',s:j.tab,name:'Labour',qty:g,lab:j.tab+': add '+g+' h of Labour'});secRender()}}}
 
+
+/* ---------- Home tile order + My morning list ---------- */
+var HOMEORD=[],HOMEARR=false,MORN={items:[],ticks:{}};
+try{HOMEORD=JSON.parse(localStorage.getItem('fphome')||'[]')||[]}catch(e){}
+try{MORN=Object.assign({items:[],ticks:{}},JSON.parse(localStorage.getItem('fpmorn')||'{}')||{})}catch(e){}
+function mornSave(){try{localStorage.setItem('fpmorn',JSON.stringify(MORN));localStorage.setItem('fphome',JSON.stringify(HOMEORD))}catch(e){}try{markSave()}catch(e){}}
+function homeArrange(h){const g=h.querySelector('.homeGrid');if(!g)return;const tiles=[...g.querySelectorAll('[data-h]')];const keys=tiles.map(t=>t.dataset.h);
+ const ord=HOMEORD.filter(k=>keys.includes(k)).concat(keys.filter(k=>!HOMEORD.includes(k)));
+ ord.forEach(k=>{const t=tiles.find(x=>x.dataset.h===k);if(t)g.appendChild(t)});
+ if(HOMEARR){tiles.forEach(t=>{t.style.position='relative';t.style.outline='2px dashed #1b5fa8';const i=ord.indexOf(t.dataset.h);
+   const bar=document.createElement('div');bar.style.cssText='position:absolute;right:6px;top:6px;display:flex;gap:4px';
+   bar.innerHTML=(i>0?'<span data-mv="-1" style="background:#1b5fa8;color:#fff;border-radius:8px;padding:6px 12px;font-size:18px">◀</span>':'')+(i<ord.length-1?'<span data-mv="1" style="background:#1b5fa8;color:#fff;border-radius:8px;padding:6px 12px;font-size:18px">▶</span>':'');
+   t.appendChild(bar);t.onclick=e=>{const mv=e.target.closest('[data-mv]');if(!mv)return;const d=+mv.dataset.mv;const o=ord.slice();const a=o.indexOf(t.dataset.h),b=a+d;if(b<0||b>=o.length)return;[o[a],o[b]]=[o[b],o[a]];HOMEORD=o;mornSave();homeRender()}})}
+ else tiles.forEach(b=>b.onclick=()=>secShow(b.dataset.h));
+ const btn=document.createElement('button');btn.textContent=HOMEARR?'✓ Done arranging':'↕ Rearrange tiles';btn.style.cssText='margin:10px 0 0;padding:10px 14px;font-size:15px'+(HOMEARR?';background:#1b7f3b;color:#fff;font-weight:700':'');
+ btn.onclick=()=>{HOMEARR=!HOMEARR;homeRender()};g.after(btn);if(HOMEARR){const m=document.createElement('div');m.className='muted';m.style.fontSize='13px';m.textContent='Tap ◀ ▶ on a tile to move it. Tap Done when it looks right.';btn.after(m)}}
+function mornDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function mornTicks(){const k=mornDay();Object.keys(MORN.ticks).forEach(x=>{if(x!==k)delete MORN.ticks[x]});return MORN.ticks[k]=MORN.ticks[k]||{}}
+function mornResetDaily(){const k=mornDay();let ch=false;MORN.items.forEach(it=>{if(it.rep&&it.done&&it.doneDay!==k){it.done=false;ch=true}});if(ch)mornSave()}
+function mornMyCard(){mornResetDaily();const L=MORN.items;const open=L.filter(x=>!x.done),done=L.filter(x=>x.done);
+ let h='<div class="mCard"><div class="mCardH"><span class="mIco">⭐</span>My list'+(open.length?'<span class="mBadge">'+open.length+'</span>':'')+'</div>';
+ h+=open.concat(done).map(it=>'<div class="mItem" style="display:flex;gap:10px;align-items:center'+(it.done?';opacity:.5':'')+'"><input type="checkbox" data-myt="'+it.id+'"'+(it.done?' checked':'')+' style="width:24px;height:24px;flex:none"><div class="mMain" style="flex:1'+(it.done?';text-decoration:line-through':'')+'">'+esc(it.t)+(it.rep?' <span class="muted" style="font-size:12px">↻ daily</span>':'')+'</div><button data-myx="'+it.id+'" style="padding:4px 10px;color:#b00020">✕</button></div>').join('');
+ h+='<div style="display:flex;gap:6px;margin-top:8px"><input id="myIn" placeholder="Add your own item…" style="flex:1;min-width:0;padding:10px;font-size:16px"><button id="myAdd" style="padding:10px 14px;font-weight:700">Add</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="myRep" style="width:20px;height:20px">Repeat every day</label>'+(done.length?'<button id="myClr" style="margin-top:6px;padding:8px 12px">Clear '+done.filter(x=>!x.rep).length+' ticked</button>':'');
+ return h+'</div>'}
+function mornWire(v){const T=mornTicks();
+ v.querySelectorAll('[data-myt]').forEach(c=>c.onchange=()=>{const it=MORN.items.find(x=>x.id===c.dataset.myt);if(it){it.done=c.checked;it.doneDay=mornDay();mornSave();secRender()}});
+ v.querySelectorAll('[data-myx]').forEach(b=>b.onclick=()=>{MORN.items=MORN.items.filter(x=>x.id!==b.dataset.myx);mornSave();secRender()});
+ const add=()=>{const i=v.querySelector('#myIn');const t=(i.value||'').trim();if(!t)return;MORN.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,rep:!!(v.querySelector('#myRep')||{}).checked,done:false,at:Date.now()});mornSave();secRender();setTimeout(()=>{const n=$('secBody').querySelector('#myIn');if(n)n.focus()},50)};
+ const ab=v.querySelector('#myAdd');if(ab)ab.onclick=add;const mi=v.querySelector('#myIn');if(mi)mi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+ const cl=v.querySelector('#myClr');if(cl)cl.onclick=()=>{MORN.items=MORN.items.filter(x=>!x.done||x.rep);mornSave();secRender()};
+ // tick boxes on the sheet's morning items (reset each day)
+ v.querySelectorAll('.mCard .mItem').forEach(el=>{if(el.querySelector('[data-myt]')||el.classList.contains('mNote'))return;const key=el.innerText.trim().slice(0,120);if(!key)return;
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!T[key];cb.style.cssText='width:24px;height:24px;flex:none;margin-right:10px';el.style.display='flex';el.style.alignItems='center';el.style.flexWrap='wrap';
+  const wrap=document.createElement('div');wrap.style.cssText='flex:1;min-width:0';while(el.firstChild)wrap.appendChild(el.firstChild);el.appendChild(cb);el.appendChild(wrap);if(T[key]){wrap.style.opacity='.45';wrap.style.textDecoration='line-through'}
+  cb.onchange=()=>{if(cb.checked)T[key]=1;else delete T[key];mornSave();wrap.style.opacity=cb.checked?'.45':'';wrap.style.textDecoration=cb.checked?'line-through':''}})}
+
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
  h+='<div class="secCard"><h4>Mode</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.keys(SCAN_MODES).map(k=>'<button data-smode="'+k+'" style="padding:12px;font-size:15px;'+(SCAN.mode===k?'background:'+SCAN_MODES[k].c+';color:#fff;font-weight:700':'')+'">'+SCAN_MODES[k].l+'</button>').join('')+'</div>';
@@ -2452,7 +2489,7 @@ const SHEET_HOOK='https://script.google.com/macros/s/AKfycbwENaBUQEdSzxdVafMN_-4
 function markAction(m){if(!m)return null;if(m.ordered)return m.ordered==='Backordered'?'backordered':'ordered';if(m.cleared)return 'clear';const s=m.src||'';if(!s)return null;if(/customer/i.test(s))return 'customer';if(/truck/i.test(s))return 'truck';if(/shop/i.test(s))return 'shop';return 'bought'}
 function markPending(j){const out=[];(j.mats||[]).forEach(x=>{const k=markKey(j,x);const m=MARKS[k];if(!m||!(m.at>(m.sent||0)))return;const a=markAction(m);if(!a)return;out.push({key:k,d:{t:j.tab,k:x.k,n:x.name,s:x.svc||'',a,src:/^(customer|truck|shop|clear)$/.test(a)?undefined:(m.src||undefined)}})});return out}
 function markKey(j,x){return [j.tab,x.k,x.svc||'',x.name].join('|')}
-function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),sc:JSON.parse(JSON.stringify(LEARN)),scq:JSON.parse(JSON.stringify(SCQ)),jt:JSON.parse(JSON.stringify(JOBTYPE)),at:Date.now()})}catch(e){}}}
+function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),sc:JSON.parse(JSON.stringify(LEARN)),scq:JSON.parse(JSON.stringify(SCQ)),jt:JSON.parse(JSON.stringify(JOBTYPE)),mo:JSON.parse(JSON.stringify(MORN)),ho:HOMEORD.slice(),at:Date.now()})}catch(e){}}}
 function markOrd(j,x){const m=MARKS[markKey(j,x)];return m&&m.ordered?(m.ordered===1?'Ordered':m.ordered):''}
 function markPri(j,x){const m=MARKS[markKey(j,x)];return !!(m&&m.pri)}
 function markOf(j,x){const m=MARKS[markKey(j,x)];const sh=x.sold||(x.qty>0&&x.slip>=x.qty);if(m&&m.ordered&&!sh)return null;if(m&&!m.ordered&&m.src)return m;if(m&&!m.ordered&&m.cleared)return null;if(sh)return {src:x.from||'Bought',sheet:1};return null}
@@ -2494,7 +2531,7 @@ function secMorning(){const R=SEC.wb.morning||[];const S=x=>String(x==null?'':x)
  const cnt=sc=>sc.items.filter(it=>!nothing(it)).length;
  const sum=secs.map(sc=>{const k=kind(sc.h);const n=cnt(sc);return '<span class="mSum'+(n?' on':'')+'">'+(ICON[k]||'•')+' '+esc(sc.h.replace(/\s*\(today\)/i,'').replace(/^grab from the /i,'').replace(/^today's /i,'').replace(/^(.)/,m=>m.toUpperCase()))+' <b>'+n+'</b></span>'}).join('');
  let h='<div class="mHead"><div class="mDate">'+esc(title||'Morning')+'</div>'+(upd?'<div class="muted">'+esc(upd)+'</div>':'')+'</div>';
- if(secs.length)h+='<div class="mSums">'+sum+'</div>';
+ if(secs.length)h+='<div class="mSums">'+sum+'</div>';h+=mornMyCard();
  const card=(k,hd,body,n,empty)=>'<div class="mCard'+(empty?' empty':'')+'"><div class="mCardH"><span class="mIco">'+(ICON[k]||'•')+'</span>'+esc(hd)+(n?'<span class="mBadge">'+n+'</span>':'')+'</div>'+body+'</div>';
  secs.forEach(sc=>{const k=kind(sc.h);const items=sc.items.filter(it=>!nothing(it));
   if(!items.length){h+=card(k,sc.h.replace(/\s*\(today\)/i,''),'<div class="mNone">Nothing today</div>',0,true);return}
@@ -2505,7 +2542,7 @@ function secMorning(){const R=SEC.wb.morning||[];const S=x=>String(x==null?'':x)
  if(notes.length){const open=notes.filter(n=>!n.done),done=notes.filter(n=>n.done);
   h+=card('notes','Notes & reminders',open.concat(done).map(n=>'<div class="mItem mNote'+(n.done?' done':'')+'"><span class="secChk">'+(n.done?'✓':'')+'</span><div class="mMain">'+esc(n.t)+'</div>'+(n.d?'<span class="mQty">'+esc(n.d)+'</span>':'')+'</div>').join(''),open.length,false)}
  if(!secs.length&&!notes.length)h+='<div class="secCard"><div class="muted">The Morning tab is empty.</div></div>';
- return h+'<div class="muted secFoot">View only. Tick notes off in the sheet\'s Morning tab; ticked ones clear the next morning.</div>'}
+ return h+'<div class="muted secFoot">Tick boxes here are just for you and reset each morning. My list stays until you clear it (daily items untick themselves each morning).</div>'}
 function secBookings(){const T=SEC.wb.calT||[],R=SEC.wb.calR||[];const out=[];
  for(let i=4;i<T.length;i++){const r=T[i];const job=String(R[i][16]||'').trim();const s=secSerial(r[17]);if(!job||s==null)continue;const e=secSerial(r[18])||s;out.push({job,s,e,time:String(R[i][19]||''),note:String(R[i][20]||'')})}
  const off=[];for(let i=18;i<32&&i<T.length;i++){const s=secSerial(T[i][9]);if(s==null)continue;off.push({s,e:secSerial(T[i][10])||s,label:String(R[i][11]||'Time off')})}
@@ -2557,7 +2594,7 @@ function homeRender(){const h=$('home');if(!h)return;let cal='',todo='',morn='',
  const p=Object.keys(plans||{}).length;
  const tile=(k,ic,t,sub)=>'<button class="homeTile" data-h="'+k+'"><span class="hIc">'+ic+'</span><span class="hT">'+t+'</span><span class="hS">'+esc(sub||'')+'</span></button>';
  h.innerHTML='<div class="homeHd">Stirling Electrical</div><div class="homeGrid">'+tile('morning','☀️','Morning',morn)+tile('plans','📐','Floor plans',p?p+' plans':'')+tile('calendar','📅','Calendar',cal)+tile('todo','✅','To-do',todo)+tile('supplier','🏪','Supplier',sup)+tile('scan','▦','Scan mode',(()=>{try{const m=SCAN_MODES[SCAN.mode];return m?(m.l+(SCAN.list.length?' · '+SCAN.list.length+' scanned':'')):'Move, use, return, count'}catch(e){return ''}})())+tile('book','💲','Price books',(()=>{try{const P=SEC.wb&&SEC.wb.pb;const n=pbPending().length;return P?P.cat.length+' services · '+Object.keys(P.jobs).length+' jobs'+(n?' · '+n+' to send':''):''}catch(e){return ''}})())+tile('inventory','📦','Inventory',(()=>{try{const I=SEC.wb&&SEC.wb.inv;if(!I)return '';const lo=I.items.filter(it=>invLow(it,invNow(it)).any).length;const pq=INVQ.filter(x=>!x.sent).length;return I.items.filter(it=>{const c=invNow(it);return c.tr>0||c.sh>0}).length+' in stock'+(lo?' · '+lo+' low':'')+(pq?' · '+pq+' to send':'')}catch(e){return ''}})())+'</div><div class="muted homeFt">'+(SEC.busy?'Reading your sheet…':SEC.at?'From your sheet '+new Date(SEC.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</div>';
- h.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>secShow(b.dataset.h))}
+ homeArrange(h)}
 (function secInit(){const nav=document.createElement('div');nav.id='secNav';nav.className='tg';
  nav.innerHTML='<button data-s="home">◀ Home</button><span id="secTitle" class="secTitle"></span>';
  const top=$('top');top.insertBefore(nav,top.firstChild);
