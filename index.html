@@ -2418,7 +2418,7 @@ function pbModel(j,useOps){const cf=pbCfg(j),C=useOps?pbCatNow():SEC.wb.pb.cat;c
  const svc=LL.reduce((a,l)=>a+l.q*l.p,0),hrs=LL.reduce((a,l)=>a+(l.h!=null?+l.h:0),0),labAmt=LL.filter(l=>pbIsLab(l.n)).reduce((a,l)=>a+l.q*l.p,0);
  const logged=pbLogged(j),tdays=new Set(jobTime(j).map(t=>t.d)).size;
  const d=(days!==''&&days!=null)?+days:(logged>=hrs&&tdays?tdays:(hrs<=0?0:Math.max(1,Math.round(hrs/7))));
- const travel=d*2*drive*cf.rate,misc=hrs*cf.rate*cf.misc*(1+cf.mk),untag=MM.filter(m=>!m.tag).reduce((a,m)=>a+m.sell,0),inSvc=MM.filter(m=>m.tag).reduce((a,m)=>a+m.sell,0);
+ const travel=d*2*drive*cf.rate,misc=(pbJT(j)==='tm'||(LL.length&&LL.every(l=>pbIsLab(l.n))))?hrs*cf.rate*cf.misc*(1+cf.mk):0,untag=MM.filter(m=>!m.tag).reduce((a,m)=>a+m.sell,0),inSvc=MM.filter(m=>m.tag).reduce((a,m)=>a+m.sell,0);
  return {L,M,svc,hrs,labAmt,days:d,daysTyped:days,drive,travel,misc,untag,inSvc,cf}}
 function pbNums(j){const b=pbModel(j,false),n=pbModel(j,true),S=j.sum||{};const dSub=(n.svc+n.travel+n.misc+n.untag)-(b.svc+b.travel+b.misc+b.untag);const sub=(+S['Subtotal']||0)+dSub;const hr=(+S['Subtotal'])?(+S['HST 14%']||0)/(+S['Subtotal']):.14;const tot=sub*(1+hr);
  return {b,n,changed:Math.abs(dSub)>0.005||pbLive().some(o=>o.s===j.tab),sub,tot,paid:(()=>{const p=jobPaid(j);return p?p.amt:(+S['Paid (QuickBooks)']||0)})(),matBilled:(+S['Material + wire billed']||0)+(n.untag-b.untag)}}
@@ -2670,7 +2670,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261219212312';
+var APP_BUILD='20261219220807';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
