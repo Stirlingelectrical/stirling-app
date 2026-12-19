@@ -2191,7 +2191,7 @@ function pbJobView(){const P=SEC.wb.pb,j=pbCurJob();let h='<select id="pbJob" st
  if(!j)return h+'<div class="secCard muted">No job price books found.</div>';h+=pbTypeCard(j)+pbLockCard(j);
  const N=pbNums(j);const T=k=>({'Services total':N.n.svc,'Work hours':N.n.hrs,'Travel':N.n.travel,'Services + travel':N.n.svc+N.n.travel})[k]??(j.top[k]?j.top[k].v:'');const tv=(k,lab,step)=>{const t=j.top[k];if(!t)return '';const pd=pbPend(j.tab,t.row,j.sc+3);return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0">'+lab+'<input data-pbtop="'+t.row+'" data-lab="'+esc(lab)+'" type="number" step="'+step+'" inputmode="decimal" value="'+esc(pd?pd.v:T(k))+'" style="width:90px;padding:8px;font-size:16px'+(pd?';border:2px solid #e07a00':'')+'"></label>'};
  h+='<div class="secCard"><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:15px"><div>Services <b>'+pbM(T('Services total'))+'</b></div><div>Work hours <b>'+(Math.round((+T('Work hours')||0)*100)/100)+'</b></div><div>Travel <b>'+pbM(T('Travel'))+'</b></div><div>With travel <b>'+pbM(T('Services + travel'))+'</b></div></div>'
-  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+(pbJT(j)==='tm'?pbTMCard(j):pbTimeCard(j))+'<div class="secCard" style="padding:6px 10px">'+qbBar()+'</div>'+pbCostCard(j)+srCard(j);
+  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+(pbJT(j)==='tm'?pbTMCard(j):pbTimeCard(j))+'<div class="secCard" style="padding:6px 10px">'+qbBar()+'</div>'+pbCostCard(j)+rrCard(j)+srCard(j);
  h+='<div class="secCard"><h4>Services</h4>';
  j.lines.forEach(L=>{const pq=pbPend(j.tab,L.row,j.sc+1),pp=pbPend(j.tab,L.row,j.sc+2+j.hrs),ph=j.hrs?pbPend(j.tab,L.row,j.sc+2):null,pd=pbPend(j.tab,L.row,j.sc+4+j.hrs),px=j.qx?pbPend(j.tab,L.row,j.qx):null,pn=pbPend(j.tab,L.row,j.sc);
   const gone=pn&&pn.v==='';const ML=N.n.L.find(x=>x.row===L.row)||L;const q=ML.q,p=ML.p,hh=ML.h,dd=pd?pd.v:L.d,xx=px?px.v:L.x;const pend=pq||pp||ph||pd||px||pn;
@@ -2670,7 +2670,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261219220807';
+var APP_BUILD='20261219221040';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
@@ -2685,6 +2685,14 @@ function bkName(job){const m=String(job||'').match(/^(\d{4}|E\d+)\s*·\s*(.*)$/i
 
 
 setInterval(()=>{try{const h=document.getElementById('home');if(h&&!document.getElementById('appVer')){const d=document.createElement('div');d.id='appVer';d.style.cssText='text-align:center;color:#99a;font-size:12px;padding:14px 0 30px';d.textContent='App version '+APP_BUILD.slice(4,8).replace(/(\d\d)(\d\d)/,'$1/$2')+' '+APP_BUILD.slice(8,12).replace(/(\d\d)(\d\d)/,'$1:$2')+' UTC';h.appendChild(d)}}catch(e){}},1500);
+
+
+/* ---------- Rexel slips on each job (from the Rexel Received tab, matched by PO) ---------- */
+function rrCard(j){const po=(j.tab.match(/^(\d+|E\d+)/i)||[''])[0];if(!po)return '';const L=((SEC.wb&&SEC.wb.rr)||[]).filter(x=>String(x.po).replace(/\.0+$/,'').toUpperCase()===po.toUpperCase()||String(x.po).toUpperCase()==='E'+po.toUpperCase());
+ const G={};L.forEach(x=>{const k=(x.d||'?')+'|'+(x.sup||'Rexel');(G[k]=G[k]||[]).push(x)});const keys=Object.keys(G).sort().reverse();const tot=L.reduce((a,x)=>a+(+x.tot||0),0);
+ return '<div class="secCard"><h4>Rexel slips ('+keys.length+')</h4>'+(keys.length?keys.map(k=>{const [d,sup]=k.split('|');const it=G[k];const t=it.reduce((a,x)=>a+(+x.tot||0),0);const ret=it.some(x=>(+x.q||0)<0);
+  return '<details style="border-bottom:1px solid #eee;padding:6px 0"><summary style="display:flex;gap:8px;font-size:14px;cursor:pointer"><span class="muted" style="width:86px">'+esc(d)+'</span><span style="flex:1">'+esc(sup.split(/\s/)[0]||'Rexel')+' · '+it.length+' line'+(it.length>1?'s':'')+(ret?' <span style="color:#b00020">(return)</span>':'')+'</span><b>'+pbM(t)+'</b></summary>'+it.map(x=>'<div style="font-size:13px;padding:2px 0 2px 10px">'+esc(x.n)+' × '+(+x.q||0)+(x.tot?' · '+pbM(x.tot):'')+'</div>').join('')+'</details>'}).join('')+'<div style="display:flex;padding-top:6px;font-size:15px"><span style="flex:1">Total on slips</span><b>'+pbM(tot)+'</b></div>':'<div class="muted">No Rexel slips with PO '+esc(po)+' yet.</div>')
+  +'<div class="muted" style="font-size:12px;margin-top:4px">From your Rexel Received tab, matched by PO '+esc(po)+'.</div></div>'}
 
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
