@@ -2059,7 +2059,7 @@ var INVQ=[];try{INVQ=JSON.parse(localStorage.getItem('fpinvq')||'[]')||[]}catch(
 const INV_LOC={tr:'Truck 1',sh:'Shop'};
 function invJobs(){const J=Object.keys(JOBS||{});const act=[];try{(SEC.wb.todoR||[]).forEach(r=>(r||[]).forEach(c=>{const t=String(c||'').trim();if(/^\d{4}\b/.test(t))act.push(t.slice(0,4))}))}catch(e){}J.sort((a,b)=>{const pa=act.includes(a.slice(0,4))?0:1,pb=act.includes(b.slice(0,4))?0:1;return pa-pb||b.localeCompare(a)});return J}
 function invSave(){try{localStorage.setItem('fpinvq',JSON.stringify(INVQ));localStorage.setItem('fpcodes',JSON.stringify(LEARN));localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}markSave()}
-function invDelta(){const d={};INVQ.forEach(x=>{if(x.sent&&x.sent<=(SEC.at||0))return;const k=x.i.toUpperCase();const o=d[k]=d[k]||{tr:0,sh:0};if(x.f==='Truck 1')o.tr-=x.q;if(x.f==='Shop')o.sh-=x.q;if(x.t==='Truck 1')o.tr+=x.q;if(x.t==='Shop')o.sh+=x.q});return d}
+function invDelta(){const d={};INVQ.forEach(x=>{if(x.sent&&invApplied(x))return;const k=x.i.toUpperCase();const o=d[k]=d[k]||{tr:0,sh:0};if(x.f==='Truck 1')o.tr-=x.q;if(x.f==='Shop')o.sh-=x.q;if(x.t==='Truck 1')o.tr+=x.q;if(x.t==='Shop')o.sh+=x.q});return d}
 function invNow(it){const d=invDelta()[it.n.toUpperCase()]||{tr:0,sh:0};return {tr:Math.round((it.tr+d.tr)*100)/100,sh:Math.round((it.sh+d.sh)*100)/100}}
 function invLow(it,c){const I=SEC.wb.inv;const k=it.n.toUpperCase();const a=I.ro.tr[k],b=I.ro.sh[k];return {tr:a!=null&&c.tr<=a,sh:b!=null&&c.sh<=b,any:(a!=null&&c.tr<=a)||(b!=null&&c.sh<=b)}}
 function invAdd(i,q,f,t,n){q=Math.abs(+q||0);if(!q)return;INVQ.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),i,q,f,t,n:n||'From the app',at:Date.now()});invSave()}
@@ -2075,7 +2075,7 @@ function secInv(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div cla
  const pend=INVQ.filter(x=>!x.sent);
  let h='';
  if(pend.length||SCQ.some(x=>!x.sent)){const url=invSendUrl(pend);
-  h+='<a class="sendSheet" href="'+esc(url)+'" target="_blank" rel="noopener" data-invsend="'+esc(JSON.stringify(pend.map(x=>x.id)))+'">📤 Send '+pend.length+' inventory change'+(pend.length>1?'s':'')+' to the sheet</a>';
+  h+=invSyncNote();
   h+='<div class="secCard"><h4>Waiting to send ('+pend.length+')</h4>'+pend.map(x=>'<div class="todoCard"><div class="todoTop"><span class="pill">'+n(x.q)+'</span><b>'+esc(x.i)+'</b><span class="muted">'+(x.ret?'<b>'+esc(x.job)+'</b> → '+esc(x.t)+' (returned, off the bill)':esc(x.f)+' → '+(x.job?'<b>'+esc(x.job)+'</b> (billed on the job)':esc(x.t)+(x.n&&x.n!=='From the app'?' · '+esc(x.n):'')))+'</span><button data-invundo="'+esc(x.id)+'" style="margin-left:auto;padding:2px 8px">Undo</button></div></div>').join('')+'</div>'}
  else h+='<div class="muted" style="margin:-2px 0 8px">✓ Sheet is up to date with your inventory changes.</div>';
  h+='<div class="secCard"><div style="position:relative;margin-bottom:8px"><input id="invQ" autocomplete="off" value="'+esc(SEC.invQ||'')+'" placeholder="Search or scan (name, SKU, label code)" style="width:100%;box-sizing:border-box;padding:10px 40px 10px 10px;font-size:16px"><button id="invClr" style="display:'+(SEC.invQ?'block':'none')+';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border-radius:50%;border:none;background:#dde;color:#334;font-size:16px">✕</button></div>'
@@ -2138,9 +2138,10 @@ function scanCommit(){const md=SCAN_MODES[SCAN.mode];if(!md||!SCAN.list.length){
   if(md.ret){invAdd(r.n,r.q,'Job',md.t,'Returned from '+SCAN.job);const x=INVQ[INVQ.length-1];x.job=SCAN.job;x.ret=1;n++;return}
   if(md.job){invAdd(r.n,r.q,md.f,'Job','Used on '+SCAN.job);INVQ[INVQ.length-1].job=SCAN.job;n++;return}
   invAdd(r.n,r.q,md.f,md.t,'Moved (scan)');n++});
- invSave();SCAN.list=[];SCAN.last='';SCAN.msg='✓ Added '+n+' line'+(n===1?'':'s')+' to the waiting list. Tap Send to put them in the sheet.';scanBuzz([60,40,60]);scanSave();secRender()}
+ invSave();SCAN.list=[];SCAN.last='';SCAN.msg='✓ Added '+n+' line'+(n===1?'':'s')+' to the waiting list. They go to your sheet on their own.';scanBuzz([60,40,60]);scanSave();secRender()}
 function invSendUrl(pend){const sc=SCQ.filter(x=>!x.sent);return SHEET_HOOK+'?inv='+encodeURIComponent(JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n})))+(sc.length?'&sc='+encodeURIComponent(JSON.stringify(sc.map(x=>({c:x.c,i:x.i})))):'')}
-function invSendBar(){const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);if(!pend.length&&!sc.length)return '';const n=pend.length+sc.length;
+function invSendBar(){return invSyncNote()}
+function invSendBarOld(){const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);if(!pend.length&&!sc.length)return '';const n=pend.length+sc.length;
  return '<a class="sendSheet" href="'+esc(invSendUrl(pend))+'" target="_blank" rel="noopener" data-invsend="'+esc(JSON.stringify(pend.map(x=>x.id)))+'">📤 Send '+n+' change'+(n>1?'s':'')+' to the sheet'+(sc.length?' ('+sc.length+' new barcode'+(sc.length>1?'s':'')+')':'')+'</a>'}
 
 /* ---------- Price books in the app (edits go to the sheet through the Send link) ---------- */
@@ -2457,6 +2458,21 @@ function pbWire5(v){const j=pbCurJob();if(!j)return;
  const lb=v.querySelector('#pbLockBtn');if(lb)lb.onclick=()=>{if(confirm('Lock '+j.tab+' at the price showing now? Quoted lines can\'t be changed after this; new things go on as Extras.'))pbDoLock(j)};
  const ul=v.querySelector('#pbUnlock');if(ul)ul.onclick=()=>{if(confirm('Unlock '+j.tab+'? Only do this if the customer agreed to a new price.')){delete LOCKS[j.tab];pbLockSave();secRender()}}}
 
+/* ---------- Inventory, scan codes and supplier marks go to the sheet on their own (same background sync as price books) ---------- */
+var AS_BUSY=false;
+function autoSync(){if(AS_BUSY)return;AS_BUSY=true;let q=false;try{const t=Date.now();
+ const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);
+ if(pend.length||sc.length){const p={};if(pend.length)p.inv=JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n}));if(sc.length)p.sc=JSON.stringify(sc.map(x=>({c:x.c,i:x.i})));
+  const id=t.toString(36)+Math.random().toString(36).slice(2,5);
+  PBQ.push({id,at:t,op:'hook',p,lab:'Inventory: '+(pend.length?pend.length+' move'+(pend.length>1?'s':''):'')+(pend.length&&sc.length?' + ':'')+(sc.length?sc.length+' new barcode'+(sc.length>1?'s':''):'')+(pend.length===1?' ('+pend[0].i+')':'')});
+  q=true;pend.forEach(x=>{x.sent=t;x.op=id});sc.forEach(x=>{x.sent=t;x.op=id});invSave();try{scanSave()}catch(e){}pbSave();pbOutboxSave()}
+ const D=[],K=[];try{Object.values(JOBS||{}).forEach(j=>{if(j&&j.mats)markPending(j).forEach(p=>{D.push(p.d);K.push(p.key)})})}catch(e){}
+ if(D.length){const id=t.toString(36)+Math.random().toString(36).slice(2,6);PBQ.push({id,at:t,op:'hook',p:{d:JSON.stringify(D)},lab:'Supplier: '+D.length+' material mark'+(D.length>1?'s':'')});q=true;K.forEach(k=>{if(MARKS[k])MARKS[k].sent=t});markSave();pbSave();pbOutboxSave()}
+}catch(e){console.log('autoSync',e)}AS_BUSY=false;if(q&&['inv','jobmat','book','supplier'].includes(SEC.cur)){try{secRender()}catch(e){}}}
+function invApplied(x){if(!x.op)return x.sent<=(SEC.at||0);const o=PBQ.find(p=>p.id===x.op);if(!o)return x.sent<=(SEC.at||0);return !!(o.doneAt&&o.doneAt<=(SEC.at||0))}
+function invSyncNote(){const W=PBQ.filter(x=>!x.doneAt&&x.op==='hook');if(!W.length)return '<div class="muted" style="margin:0 0 8px">✓ Your sheet is up to date.</div>';return '<div class="muted" style="margin:0 0 8px;color:#e07a00">⟳ '+W.length+' update'+(W.length>1?'s':'')+' going to your sheet — counts here already include them.</div>'}
+setInterval(()=>{try{autoSync()}catch(e){}},4000);
+
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
  h+='<div class="secCard"><h4>Mode</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.keys(SCAN_MODES).map(k=>'<button data-smode="'+k+'" style="padding:12px;font-size:15px;'+(SCAN.mode===k?'background:'+SCAN_MODES[k].c+';color:#fff;font-weight:700':'')+'">'+SCAN_MODES[k].l+'</button>').join('')+'</div>';
@@ -2472,7 +2488,7 @@ function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div cl
  if(SCAN.list.length)h+='<div style="display:flex;gap:6px;margin-top:8px"><button id="sDone" style="flex:2;padding:14px;font-size:17px;background:#174;color:#fff;font-weight:700">✓ Done — add to waiting list</button><button id="sClear" style="flex:1;padding:14px">Clear</button></div>';
  h+='</div>';
  h+='<div class="secCard"><button id="sCodes" style="width:100%;padding:12px;font-size:15px">🖨 Print mode codes (modes, undo, done, your jobs)</button></div>';
- return h+'<div class="muted secFoot">Scan a mode code (or tap a mode), pick the job for job modes, then zap parts. Same part again adds 1. Undo takes the last one off. Done puts the list on the waiting list; the green Send button writes it to the sheet. Job modes add the parts to that job’s material list as sold from stock; returns take them back off the job and put them on the truck. Count modes set the truck or shop count to what you scanned.</div>'}
+ return h+'<div class="muted secFoot">Scan a mode code (or tap a mode), pick the job for job modes, then zap parts. Same part again adds 1. Undo takes the last one off. Done saves the list; it goes to your sheet on its own. Job modes add the parts to that job’s material list as sold from stock; returns take them back off the job and put them on the truck. Count modes set the truck or shop count to what you scanned.</div>'}
 function scanPrint(){const jobs=invJobs().slice(0,24);const codes=Object.keys(SCAN_MODES).map(k=>['SE:MODE:'+k.toUpperCase(),SCAN_MODES[k].l]).concat([['SE:UNDO','Undo last scan'],['SE:DONE','Done (add to waiting list)']]).concat(jobs.map(t=>['SE:JOB:'+t.slice(0,4),'Job '+t]));
  const w=window.open('','_blank');if(!w){alert('Allow pop-ups to print the codes.');return}
  w.document.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stirling scan codes</title><style>body{font:14px system-ui,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{border:1px solid #bbb;border-radius:8px;padding:8px;text-align:center;break-inside:avoid}.c svg{width:120px;height:120px}h1{font-size:18px}@media print{button{display:none}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script></head><body><h1>Stirling Electrical · scan codes</h1><button onclick="print()" style="padding:10px 16px;font-size:16px;margin-bottom:12px">Print</button><div class="g" id="g"></div><script>const C='+JSON.stringify(codes)+';const g=document.getElementById("g");C.forEach(function(c){const q=qrcode(0,"M");q.addData(c[0]);q.make();const d=document.createElement("div");d.className="c";d.innerHTML=q.createSvgTag({scalable:true,margin:2})+"<div><b>"+c[1].replace(/</g,"&lt;")+"</b></div><div style=\\"font-size:11px;color:#666\\">"+c[0]+"</div>";g.appendChild(d)});<\/script></body></html>');w.document.close()}
@@ -2605,7 +2621,7 @@ function secJobMat(){const t=SEC.jobTab;const j=t&&JOBS&&JOBS[t];if(!j)return '<
  const grp={};list.forEach(x=>{const k=x.svc||'Not tagged to a service';(grp[k]=grp[k]||[]).push(x)});
  const n=x=>Math.round(x*100)/100;
  let h='<div class="calTop"><button data-back="1">◀ Supplier</button><div class="calTitle">'+esc(j.tab)+' material</div></div>'
-  +(()=>{const P=markPending(j);if(!P.length)return '<div class="muted" style="margin:-2px 0 8px">✓ Sheet is up to date with what you\'ve marked here.</div>';const url=SHEET_HOOK+'?d='+encodeURIComponent(JSON.stringify(P.map(p=>p.d)));return '<a class="sendSheet" href="'+esc(url)+'" target="_blank" rel="noopener" data-sendkeys="'+esc(JSON.stringify(P.map(p=>p.key)))+'">📤 Send '+P.length+' change'+(P.length>1?'s':'')+' to the sheet</a>'})()
+  +invSyncNote()
   +'<div class="calTop">'+btn('service','Service')+btn('rough','Rough-in')+btn('finish','Finish')+btn('all','All')+'<button data-stage="first" class="'+(st==='first'?'on':'')+'" style="'+(st==='first'?'':'color:#7b2cbf;border-color:#7b2cbf')+'">⚡ Get first'+(nPri?' ('+nPri+')':'')+'</button></div>';
  const need=list.filter(x=>!markOf(j,x));const nOrd=need.filter(x=>markOrd(j,x)==='Ordered').length,nBk=need.filter(x=>markOrd(j,x)==='Backordered').length;
  h+='<div class="secCard"><h4>'+list.length+' lines · '+need.length+' still to get'+(nOrd||nBk?' ('+[nOrd?nOrd+' ordered':'',nBk?nBk+' backordered':''].filter(Boolean).join(', ')+')':'')+'</h4>'+(list.length?Object.keys(grp).map(k=>matHead(j,k)+grp[k].map(x=>{const left=Math.max(0,x.qty-x.slip);const mk=markOf(j,x);const key=markKey(j,x);return '<div class="todoCard'+(mk?' sqDone':'')+'" data-mark="'+esc(key)+'" data-mname="'+esc(x.name)+'" style="cursor:pointer"><div class="todoTop">'+(markPri(j,x)&&!mk?'<span class="pill" style="background:#7b2cbf;color:#fff">⚡</span>':'')+(mk?'<span class="pill" style="background:'+(mk.src==='Customer supplied'?'#3b7dd8':'#2a7')+';color:#fff;text-decoration:none">✓ '+esc(mk.src)+'</span>':markOrd(j,x)?'<span class="pill" style="background:'+(markOrd(j,x)==='Backordered'?'#e8833a;color:#fff':'#f5c542;color:#222')+'">'+markOrd(j,x)+'</span>':'<span class="pill" style="background:#ccd;color:#334">To get</span>')+'<span class="pill">'+n(x.qty)+(x.unit?' '+x.unit:'')+'</span><b>'+esc(x.name)+'</b>'+rexLink(x.name,x.lk)+(x.slip&&x.slip<x.qty?'<span class="muted">'+n(x.slip)+(x.unit?' '+x.unit:'')+' on slip</span>':'')+(x.st?'<span class="muted">'+esc(x.st)+'</span>':'')+'</div></div>'}).join('')).join(''):'<div class="muted">'+(st==='first'?'Nothing marked Get first. Tap a part and pick ⚡ Get first.':'Nothing in this stage.')+'</div>')+'</div>';
