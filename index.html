@@ -2131,8 +2131,8 @@ function scanCode(raw){const code=String(raw||'').trim();if(!code)return;const U
  if(!SCAN.mode){SCAN.msg='Pick a mode first (or scan a mode code).';scanBuzz([80,60,80]);secRender();return}
  const md=SCAN_MODES[SCAN.mode];if(md.job&&!SCAN.job){SCAN.msg='Pick the job first (or scan its job code).';scanBuzz([80,60,80]);secRender();return}
  const it=invFind(code);if(!it){scanBuzz([200]);learnCode(code,()=>scanCode(code));return}
- let r=SCAN.list.find(x=>x.n===it.n);if(!r){r={n:it.n,q:0};SCAN.list.push(r)}r.q++;SCAN.last=it.n;scanBuzz();
- SCAN.msg='✓ '+it.n+' × '+r.q;
+ let r=SCAN.list.find(x=>x.n===it.n);if(!r){r={n:it.n,q:0};if(md.job&&!md.ret){const g=scanSvcGuess(it.n);if(g)r.svc=g}SCAN.list.push(r)}r.q++;SCAN.last=it.n;scanBuzz();
+ SCAN.msg='✓ '+it.n+' × '+r.q+(r.svc?' → '+r.svc:'');
  if(md.f==='Truck 1'||md.f==='Shop'){const loc=md.f==='Truck 1'?'tr':'sh';const k=it.n.toUpperCase();const ro=SEC.wb.inv.ro[loc][k];const left=invNow(it)[loc]-r.q;
   if(left<0){SCAN.msg+=' — ⚠ that’s more than the '+(loc==='tr'?'truck':'shop')+' shows ('+invNow(it)[loc]+')';scanBuzz([100,60,100,60,100])}
   else if(ro!=null&&left<=ro){SCAN.msg+=' — ⚠ '+(loc==='tr'?'Truck':'Shop')+' low: '+left+' left (reorder at '+ro+')';SCAN.low=it.n;scanBuzz([100,60,100])}}
@@ -2142,10 +2142,10 @@ function scanCommit(){const md=SCAN_MODES[SCAN.mode];if(!md||!SCAN.list.length){
  SCAN.list.forEach(r=>{if(!(r.q>0)&&!md.cnt)return;const it=SEC.wb.inv.items.find(x=>x.n===r.n);
   if(md.cnt){if(!it)return;const L=md.cnt==='tr'?'Truck 1':'Shop';const cur=invNow(it)[md.cnt];const diff=Math.round((r.q-cur)*100)/100;if(!diff)return;invAdd(r.n,Math.abs(diff),diff>0?'Count':L,diff>0?L:'Count','Stock check (scan): counted '+r.q+' (app)');n++;return}
   if(md.ret){invAdd(r.n,r.q,'Job',md.t,'Returned from '+SCAN.job);const x=INVQ[INVQ.length-1];x.job=SCAN.job;x.ret=1;n++;return}
-  if(md.job){invAdd(r.n,r.q,md.f,'Job','Used on '+SCAN.job);INVQ[INVQ.length-1].job=SCAN.job;n++;return}
+  if(md.job){invAdd(r.n,r.q,md.f,'Job','Used on '+SCAN.job+(r.svc?' for '+r.svc:''));INVQ[INVQ.length-1].job=SCAN.job;if(r.svc)INVQ[INVQ.length-1].svc=r.svc;n++;return}
   invAdd(r.n,r.q,md.f,md.t,'Moved (scan)');n++});
  invSave();SCAN.list=[];SCAN.last='';SCAN.msg='✓ Added '+n+' line'+(n===1?'':'s')+' to the waiting list. They go to your sheet on their own.';scanBuzz([60,40,60]);scanSave();secRender()}
-function invSendUrl(pend){const sc=SCQ.filter(x=>!x.sent);return SHEET_HOOK+'?inv='+encodeURIComponent(JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n})))+(sc.length?'&sc='+encodeURIComponent(JSON.stringify(sc.map(x=>({c:x.c,i:x.i})))):'')}
+function invSendUrl(pend){const sc=SCQ.filter(x=>!x.sent);return SHEET_HOOK+'?inv='+encodeURIComponent(JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?Object.assign({i:x.i,q:x.q,f:x.f,job:x.job},x.svc?{svc:x.svc}:{}):{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n})))+(sc.length?'&sc='+encodeURIComponent(JSON.stringify(sc.map(x=>({c:x.c,i:x.i})))):'')}
 function invSendBar(){return invSyncNote()}
 function invSendBarOld(){const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);if(!pend.length&&!sc.length)return '';const n=pend.length+sc.length;
  return '<a class="sendSheet" href="'+esc(invSendUrl(pend))+'" target="_blank" rel="noopener" data-invsend="'+esc(JSON.stringify(pend.map(x=>x.id)))+'">📤 Send '+n+' change'+(n>1?'s':'')+' to the sheet'+(sc.length?' ('+sc.length+' new barcode'+(sc.length>1?'s':'')+')':'')+'</a>'}
@@ -2468,7 +2468,7 @@ function pbWire5(v){const j=pbCurJob();if(!j)return;
 var AS_BUSY=false;
 function autoSync(){if(AS_BUSY)return;AS_BUSY=true;let q=false;try{const t=Date.now();
  const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);
- if(pend.length||sc.length){const p={};if(pend.length)p.inv=JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n}));if(sc.length)p.sc=JSON.stringify(sc.map(x=>({c:x.c,i:x.i})));
+ if(pend.length||sc.length){const p={};if(pend.length)p.inv=JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?Object.assign({i:x.i,q:x.q,f:x.f,job:x.job},x.svc?{svc:x.svc}:{}):{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n}));if(sc.length)p.sc=JSON.stringify(sc.map(x=>({c:x.c,i:x.i})));
   const id=t.toString(36)+Math.random().toString(36).slice(2,5);
   PBQ.push({id,at:t,op:'hook',p,lab:'Inventory: '+(pend.length?pend.length+' move'+(pend.length>1?'s':''):'')+(pend.length&&sc.length?' + ':'')+(sc.length?sc.length+' new barcode'+(sc.length>1?'s':''):'')+(pend.length===1?' ('+pend[0].i+')':'')});
   q=true;pend.forEach(x=>{x.sent=t;x.op=id});sc.forEach(x=>{x.sent=t;x.op=id});invSave();try{scanSave()}catch(e){}pbSave();pbOutboxSave()}
@@ -2659,10 +2659,18 @@ function srPickCard(){const L=srRows().filter(x=>!x.po);if(!L.length)return '';c
  return '<div class="secCard" style="border:2px solid #e07a00"><h4>Receipts that need a job ('+L.length+')</h4>'+L.map(x=>srLine(x)+'<div style="display:flex;gap:6px;margin:4px 0 8px"><select data-srsel="'+x.row+'" style="flex:1;padding:10px;font-size:16px"><option value="">Pick a job…</option>'+opts.map(o=>'<option value="'+esc(o.v)+'">'+esc(o.l)+'</option>').join('')+'</select><button data-srset="'+x.row+'" style="padding:10px 14px;font-weight:700">Save</button></div>').join('')+'</div>'}
 function srWire(v){v.querySelectorAll('[data-srset]').forEach(b=>b.onclick=()=>{const r=+b.dataset.srset;const sel=v.querySelector('[data-srsel="'+r+'"]');const val=sel&&sel.value;if(!val)return;const x=srRows().find(y=>y.row===r);pbQ({op:'cell',s:'Supplier Receipts',r,c:5,v:val,lab:'Receipt '+(x?x.sup+' '+pbM(x.amt):'')+' → '+val});secRender()})}
 
+/* ---------- Scan to a service on the job ---------- */
+function scanJobObj(){const J=SEC.wb&&SEC.wb.pb&&SEC.wb.pb.jobs;const x=J&&J[SCAN.job];return x?Object.assign({tab:SCAN.job},x):null}
+function scanSvcs(){const md=SCAN_MODES[SCAN.mode];if(!md||!md.job||md.ret)return [];const j=scanJobObj();return j&&j.lines?pbJobSvc(j):[]}
+function scanSvcGuess(n){const S=scanSvcs();if(!S.length)return '';const j=scanJobObj();const M=((j&&j.mat)||[]).concat((j&&j.wire)||[]);const k=String(n).toUpperCase();
+ const L=M.find(m=>m.n.toUpperCase()===k&&m.tag&&!m.sold&&S.includes(m.tag))||M.find(m=>m.n.toUpperCase()===k&&m.tag&&S.includes(m.tag));if(L)return L.tag;
+ if(SCAN.svcDef&&S.includes(SCAN.svcDef))return SCAN.svcDef;return S.length===1?S[0]:''}
+function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="padding:8px;font-size:15px;max-width:100%">'+['<option value="">Billed as material</option>'].concat(S.map(s=>'<option'+(s===v?' selected':'')+'>'+esc(s)+'</option>')).join('')+'</select>'}
+
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
  h+='<div class="secCard"><h4>Mode</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.keys(SCAN_MODES).map(k=>'<button data-smode="'+k+'" style="padding:12px;font-size:15px;'+(SCAN.mode===k?'background:'+SCAN_MODES[k].c+';color:#fff;font-weight:700':'')+'">'+SCAN_MODES[k].l+'</button>').join('')+'</div>';
- if(md&&md.job)h+='<select id="sJob" style="width:100%;margin-top:8px;padding:12px;font-size:16px"><option value="">Pick the job…</option>'+invJobs().map(t=>'<option'+(t===SCAN.job?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
+ if(md&&md.job)h+='<select id="sJob" style="width:100%;margin-top:8px;padding:12px;font-size:16px"><option value="">Pick the job…</option>'+invJobs().map(t=>'<option'+(t===SCAN.job?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+(scanSvcs().length?'<label style="display:block;margin-top:8px;font-size:14px">New parts go to service '+scanSvcSel('id="sSvc"',SCAN.svcDef||'')+'</label><div class="muted" style="font-size:12px">Parts already planned for a service go to that service on their own.</div>':'');
  h+='</div>';
  h+='<div class="secCard" style="border-left:6px solid '+(md?md.c:'#999')+'"><div style="font-size:18px;font-weight:700;margin-bottom:6px">'+(md?esc(md.l)+(md.job?(SCAN.job?' · '+esc(SCAN.job):' · pick a job'):''):'Pick a mode above')+'</div>'
   +'<div style="display:flex;gap:6px"><input id="sIn" autocomplete="off" placeholder="Scan here (Eyoyo) or type a code" style="flex:1;min-width:0;padding:12px;font-size:17px"><button id="sCam" style="padding:12px 14px;font-size:18px">📷</button></div>'
@@ -2670,7 +2678,7 @@ function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div cl
   +'</div>';
  const tot=SCAN.list.reduce((a,r)=>a+r.q,0);
  h+='<div class="secCard"><div style="display:flex;align-items:center;gap:8px"><h4 style="margin:0;flex:1">Scanned ('+SCAN.list.length+' part'+(SCAN.list.length===1?'':'s')+', '+n(tot)+' total)</h4><button id="sUndo" style="padding:8px 10px">↶ Undo last</button></div>';
- h+=SCAN.list.length?SCAN.list.map((r,i)=>{const it=I.items.find(x=>x.n===r.n);const c=it?invNow(it):{tr:0,sh:0};return '<div class="todoCard"><div class="todoTop"><button data-sq="'+i+'" style="min-width:52px;padding:8px;font-size:17px;font-weight:700">'+n(r.q)+'</button><b>'+esc(r.n)+'</b><span class="muted">🚚 '+n(c.tr)+' · 🏠 '+n(c.sh)+'</span><button data-sx="'+i+'" style="margin-left:auto;padding:2px 8px">✕</button></div></div>'}).join(''):'<div class="muted" style="margin:6px 0">Nothing scanned yet. Each scan adds 1. Tap a number to type a different amount.</div>';
+ h+=SCAN.list.length?SCAN.list.map((r,i)=>{const it=I.items.find(x=>x.n===r.n);const c=it?invNow(it):{tr:0,sh:0};return '<div class="todoCard"><div class="todoTop"><button data-sq="'+i+'" style="min-width:52px;padding:8px;font-size:17px;font-weight:700">'+n(r.q)+'</button><b>'+esc(r.n)+'</b><span class="muted">🚚 '+n(c.tr)+' · 🏠 '+n(c.sh)+'</span><button data-sx="'+i+'" style="margin-left:auto;padding:2px 8px">✕</button></div>'+(scanSvcs().length?'<div style="margin-top:4px">'+scanSvcSel('data-ssvc="'+i+'"',r.svc||'')+'</div>':'')+'</div>'}).join(''):'<div class="muted" style="margin:6px 0">Nothing scanned yet. Each scan adds 1. Tap a number to type a different amount.</div>';
  if(SCAN.list.length)h+='<div style="display:flex;gap:6px;margin-top:8px"><button id="sDone" style="flex:2;padding:14px;font-size:17px;background:#174;color:#fff;font-weight:700">✓ Done — add to waiting list</button><button id="sClear" style="flex:1;padding:14px">Clear</button></div>';
  h+='</div>';
  h+='<div class="secCard"><button id="sCodes" style="width:100%;padding:12px;font-size:15px">🖨 Print mode codes (modes, undo, done, your jobs)</button></div>';
@@ -2681,7 +2689,8 @@ function scanPrint(){const jobs=invJobs().slice(0,24);const codes=Object.keys(SC
 function scanWire(v){const si=v.querySelector('#sIn');
  if(si){si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const val=si.value;si.value='';scanCode(val)}};setTimeout(()=>{try{const a=document.activeElement;if(!a||a===document.body||a.id==='sIn')si.focus()}catch(e){}},50)}
  v.querySelectorAll('[data-smode]').forEach(b=>b.onclick=()=>{const k=b.dataset.smode;if(SCAN.list.length&&SCAN.mode!==k){if(!confirm('Switch mode and clear the '+SCAN.list.length+' scanned parts?'))return;SCAN.list=[]}SCAN.mode=k;SCAN.msg='';scanSave();secRender()});
- const sj=v.querySelector('#sJob');if(sj)sj.onchange=()=>{SCAN.job=sj.value;SCAN.msg=sj.value?'Job: '+sj.value:'';scanSave();secRender()};
+ const ssv=v.querySelector('#sSvc');if(ssv)ssv.onchange=()=>{SCAN.svcDef=ssv.value;SCAN.list.forEach(r=>{if(!r.svcSet)r.svc=scanSvcGuess(r.n)});scanSave();secRender()};v.querySelectorAll('[data-ssvc]').forEach(el=>el.onchange=()=>{const r=SCAN.list[+el.dataset.ssvc];if(r){r.svc=el.value;r.svcSet=1;scanSave();secRender()}});
+ const sj=v.querySelector('#sJob');if(sj)sj.onchange=()=>{SCAN.job=sj.value;SCAN.svcDef='';SCAN.list.forEach(r=>{delete r.svc;delete r.svcSet});SCAN.msg=sj.value?'Job: '+sj.value:'';scanSave();secRender()};
  const cam=v.querySelector('#sCam');if(cam)cam.onclick=()=>camScan(c=>scanCode(c));
  const u=v.querySelector('#sUndo');if(u)u.onclick=scanUndo;
  const dn=v.querySelector('#sDone');if(dn)dn.onclick=scanCommit;
