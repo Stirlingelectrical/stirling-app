@@ -2014,7 +2014,7 @@ async function secLoad(force){
  SEC.busy=true;secStatus('Reading your sheet…');
  try{let m=mc;if(!m){try{m=await window.claude.use('mcp');mc=m}catch(e){m=null}}
   if(!m)throw new Error('Google Drive isn’t available to this app here');
-  const {X,wb}=await sheetWB(force);const grab=(n,txt)=>{const ws=wb.Sheets[n];if(!ws||!ws['!ref'])return [];const r=X.utils.decode_range(ws['!ref']);r.s.c=0;r.s.r=0;return X.utils.sheet_to_json(ws,{header:1,raw:!txt,defval:'',range:r})};
+  const {X,wb}=await sheetWB(force);const grab=(n,txt)=>wb.Sheets[n]?X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:!txt,defval:''}):[];
   SEC.wb={morning:grab('Morning',true),calR:grab('Calendar',true),calT:grab('Calendar',false),todoR:grab('TO DO',true),todoT:grab('TO DO',false)};todoFix(SEC.wb);try{SEC.wb.inv=invParse(grab('Inventory',false),grab('MT Truck 1',false),grab('MT Shop',false),grab('Scan Codes',false))}catch(e){}try{SEC.wb.pb=pbParse(X,wb)}catch(e){console.log('pb',e)}try{SEC.wb.rr=rrParse(X,wb)}catch(e){console.log('rr',e)}try{SEC.wb.sr=srParse(grab('Supplier Receipts',true))}catch(e){console.log('sr',e)}SEC.at=Date.now();
   try{localStorage.setItem('fpsec',JSON.stringify({wb:SEC.wb,at:SEC.at}))}catch(e){}
   secStatus('');}
@@ -2653,7 +2653,7 @@ function srRows(){const L=((SEC.wb&&SEC.wb.sr)||[]).map(x=>Object.assign({},x));
 function srFor(j){const po=(j.tab.match(/^\d+/)||[''])[0];return srRows().filter(x=>x.po&&(x.po===j.tab||x.po===po))}
 function srLine(x){return '<div style="display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #eee;font-size:14px"><span class="muted" style="width:78px;flex:none">'+esc(x.d.replace(/, \d{4}$/,''))+'</span><span style="flex:1">'+esc(x.sup)+(x.what?' <span class="muted" style="font-size:12px">· '+esc(x.what)+'</span>':'')+(x.pend?' <span style="color:#e07a00">●</span>':'')+'</span><b>'+pbM(x.amt)+'</b>'+(/^https:\/\/qbo\.intuit\.com\//.test(x.link)?' <a href="'+esc(x.link)+'" target="_blank" rel="noopener" style="font-size:12px">QB</a>':'')+'</div>'}
 function srCard(j){const L=srFor(j);const tot=L.reduce((a,x)=>a+x.amt,0);const un=srRows().filter(x=>!x.po).length;
- return '<div class="secCard"><h4>Receipts from QuickBooks ('+L.length+')</h4>'+(L.length?L.map(srLine).join('')+'<div style="display:flex;padding-top:6px;font-size:15px"><span style="flex:1">Total before tax</span><b>'+pbM(tot)+'</b></div>':'<div class="muted">No receipts tagged to this job yet.</div>')
+ return '<div class="secCard"><h4>Receipts from QuickBooks ('+L.length+')</h4>'+(L.length?L.map(srLine).join('')+'<div style="display:flex;padding-top:6px;font-size:15px"><span style="flex:1">Total before tax</span><b>'+pbM(tot)+'</b></div>':'<div class="muted">No receipts tagged to this job yet. ('+(((SEC.wb&&SEC.wb.sr)||[]).length)+' receipts read from the sheet'+(SEC.wb&&SEC.wb.sr?'':' — tap Refresh')+')</div>')
   +(un?'<div style="margin-top:8px;color:#e07a00;font-size:14px">'+un+' receipt'+(un>1?'s':'')+' need a job — open 📥 Receive to pick.</div>':'')
   +'<div class="muted" style="font-size:12px;margin-top:4px">Comes from QuickBooks each afternoon (receipts tagged with this job\'s customer/project or PO).</div></div>'}
 function srPickCard(){const L=srRows().filter(x=>!x.po);if(!L.length)return '';const opts=rcvPOs().concat([{v:'shop',l:'Shop / not a job'}]);
@@ -2670,7 +2670,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261219221040';
+var APP_BUILD='20261219221436';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
