@@ -2014,7 +2014,7 @@ async function secLoad(force){
  try{let m=mc;if(!m){try{m=await window.claude.use('mcp');mc=m}catch(e){m=null}}
   if(!m)throw new Error('Google Drive isn’t available to this app here');
   const {X,wb}=await sheetWB(force);const grab=(n,txt)=>wb.Sheets[n]?X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:!txt,defval:''}):[];
-  SEC.wb={morning:grab('Morning',true),calR:grab('Calendar',true),calT:grab('Calendar',false),todoR:grab('TO DO',true),todoT:grab('TO DO',false)};try{SEC.wb.inv=invParse(grab('Inventory',false),grab('MT Truck 1',false),grab('MT Shop',false),grab('Scan Codes',false))}catch(e){}try{SEC.wb.pb=pbParse(X,wb)}catch(e){console.log('pb',e)}try{SEC.wb.rr=rrParse(X,wb)}catch(e){console.log('rr',e)}SEC.at=Date.now();
+  SEC.wb={morning:grab('Morning',true),calR:grab('Calendar',true),calT:grab('Calendar',false),todoR:grab('TO DO',true),todoT:grab('TO DO',false)};try{SEC.wb.inv=invParse(grab('Inventory',false),grab('MT Truck 1',false),grab('MT Shop',false),grab('Scan Codes',false))}catch(e){}try{SEC.wb.pb=pbParse(X,wb)}catch(e){console.log('pb',e)}try{SEC.wb.rr=rrParse(X,wb)}catch(e){console.log('rr',e)}try{SEC.wb.sr=srParse(grab('Supplier Receipts',true))}catch(e){console.log('sr',e)}SEC.at=Date.now();
   try{localStorage.setItem('fpsec',JSON.stringify({wb:SEC.wb,at:SEC.at}))}catch(e){}
   secStatus('');}
  catch(e){secStatus('Couldn’t read the sheet: '+(e.message||e)+(SEC.wb?'. Showing the last copy.':''))}
@@ -2036,7 +2036,7 @@ function secRender(){const v=$('secBody');if(!v||SEC.cur==='plans')return;secSta
  if(SEC.cur==='inventory')try{invWire(v)}catch(e){}
  if(SEC.cur==='scan')try{scanWire(v)}catch(e){}
  if(SEC.cur==='morning')try{mornWire(v)}catch(e){console.log(e)}
- if(SEC.cur==='recv')try{recvWire(v)}catch(e){console.log(e)}
+ if(SEC.cur==='recv'){try{recvWire(v)}catch(e){console.log(e)}try{srWire(v)}catch(e){console.log(e)}}
  if(SEC.cur==='calendar')try{calWire2(v)}catch(e){console.log(e)}
  if(SEC.cur==='todo')try{todoWire2(v)}catch(e){console.log(e)}
  if(SEC.cur==='book'){try{pbWire(v)}catch(e){console.log(e)}if(PB.v!=='svc'){try{pbWire2(v)}catch(e){console.log(e)}try{pbWire3(v)}catch(e){console.log(e)}try{pbWire5(v)}catch(e){console.log(e)}try{qbWire(v)}catch(e){console.log(e)}}}
@@ -2190,7 +2190,7 @@ function pbJobView(){const P=SEC.wb.pb,j=pbCurJob();let h='<select id="pbJob" st
  if(!j)return h+'<div class="secCard muted">No job price books found.</div>';h+=pbTypeCard(j)+pbLockCard(j);
  const N=pbNums(j);const T=k=>({'Services total':N.n.svc,'Work hours':N.n.hrs,'Travel':N.n.travel,'Services + travel':N.n.svc+N.n.travel})[k]??(j.top[k]?j.top[k].v:'');const tv=(k,lab,step)=>{const t=j.top[k];if(!t)return '';const pd=pbPend(j.tab,t.row,j.sc+3);return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0">'+lab+'<input data-pbtop="'+t.row+'" data-lab="'+esc(lab)+'" type="number" step="'+step+'" inputmode="decimal" value="'+esc(pd?pd.v:T(k))+'" style="width:90px;padding:8px;font-size:16px'+(pd?';border:2px solid #e07a00':'')+'"></label>'};
  h+='<div class="secCard"><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:15px"><div>Services <b>'+pbM(T('Services total'))+'</b></div><div>Work hours <b>'+(Math.round((+T('Work hours')||0)*100)/100)+'</b></div><div>Travel <b>'+pbM(T('Travel'))+'</b></div><div>With travel <b>'+pbM(T('Services + travel'))+'</b></div></div>'
-  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+(pbJT(j)==='tm'?pbTMCard(j):pbTimeCard(j))+'<div class="secCard" style="padding:6px 10px">'+qbBar()+'</div>'+pbCostCard(j);
+  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+(pbJT(j)==='tm'?pbTMCard(j):pbTimeCard(j))+'<div class="secCard" style="padding:6px 10px">'+qbBar()+'</div>'+pbCostCard(j)+srCard(j);
  h+='<div class="secCard"><h4>Services</h4>';
  j.lines.forEach(L=>{const pq=pbPend(j.tab,L.row,j.sc+1),pp=pbPend(j.tab,L.row,j.sc+2+j.hrs),ph=j.hrs?pbPend(j.tab,L.row,j.sc+2):null,pd=pbPend(j.tab,L.row,j.sc+4+j.hrs),px=j.qx?pbPend(j.tab,L.row,j.qx):null,pn=pbPend(j.tab,L.row,j.sc);
   const gone=pn&&pn.v==='';const ML=N.n.L.find(x=>x.row===L.row)||L;const q=ML.q,p=ML.p,hh=ML.h,dd=pd?pd.v:L.d,xx=px?px.v:L.x;const pend=pq||pp||ph||pd||px||pn;
@@ -2492,7 +2492,7 @@ function rcvCost(n){const I=SEC.wb&&SEC.wb.inv;const it=I&&I.items.find(x=>x.n==
 function rcvAddPart(n){n=String(n||'').trim();if(!n)return;const ex=RCV.lines.find(l=>l.n===n);if(ex)ex.q=(+ex.q||0)+1;else RCV.lines.push({n,q:1,p:(c=>c===''?'':Math.round(c*100)/100)(rcvCost(n)),u:pbIsWire(n)?'M':''});RCV.q='';rcvSave();secRender();setTimeout(()=>{const i=$('secBody').querySelector('#rcvIn');if(i)i.focus()},50)}
 function secRecv(){if(!SEC.wb||!SEC.wb.pb)return '<div class="secCard"><div class="muted">Tap Refresh to read your sheet.</div></div>';if(!RCV.date)RCV.date=rcvToday();
  const tot=RCV.lines.reduce((a,l)=>a+(+l.q||0)*(+l.p||0),0);const sel=(id,opts,v)=>'<select id="'+id+'" style="width:100%;padding:10px;font-size:16px">'+opts.map(o=>{const val=typeof o==='string'?o:o.v,lab=typeof o==='string'?o:o.l;return '<option value="'+esc(val)+'"'+(String(val)===String(v)?' selected':'')+'>'+esc(lab)+'</option>'}).join('')+'</select>';
- let h=pbSyncBar()+'<div class="secCard"><h4>'+(RCV.ret?'Return / credit':'New slip')+'</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
+ let h=pbSyncBar()+srPickCard()+'<div class="secCard"><h4>'+(RCV.ret?'Return / credit':'New slip')+'</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
   +'<label>Supplier'+sel('rcvSup',['Rexel','EDDY Group','Graybar','Home Depot','Amazon','Other'],RCV.sup)+'</label>'
   +'<label>PO'+sel('rcvPo',[{v:'',l:'Pick…'}].concat(rcvPOs()),RCV.po)+'</label>'
   +'<label>Received to'+sel('rcvTo',['Job','Truck','Shop'],RCV.to)+'</label>'
@@ -2644,6 +2644,20 @@ function npWire(v){v.querySelectorAll('[data-npo]').forEach(el=>el.onclick=()=>{
 var APPF_GOT={};
 function boughtIn(c){if(!c)return;let ch=false;Object.keys(APPF).forEach(k=>{if(APPF_GOT[k]||!(k in c)||c[k]==null)return;const [ls,get,set]=APPF[k];let v=JSON.parse(JSON.stringify(c[k]));if(k==='mo')v=Object.assign({items:[],ticks:{}},v);if(JSON.stringify(v)===JSON.stringify(get()))return;set(v);ch=true;try{localStorage.setItem(ls,JSON.stringify(v))}catch(e){}});
  if(ch)try{if(['jobmat','supplier','inventory','book','morning'].includes(SEC.cur))secRender();else if(SEC.cur==='home')homeRender()}catch(e){}}
+
+/* ---------- QuickBooks receipts per job (Supplier Receipts tab, filled daily from QuickBooks) ---------- */
+function srNum(x){const n=parseFloat(String(x==null?'':x).replace(/[$,\s]/g,''));return isNaN(n)?0:n}
+function srParse(R){const out=[];(R||[]).forEach((r,i)=>{if(!i)return;const id=String(r[6]||'').trim(),sup=String(r[1]||'').trim();if(!id&&!sup)return;out.push({row:i+1,d:String(r[0]||''),sup,amt:srNum(r[2]),what:String(r[3]||''),po:String(r[4]||'').trim().replace(/\.0+$/,''),link:String(r[5]||''),id})});return out}
+function srRows(){const L=((SEC.wb&&SEC.wb.sr)||[]).map(x=>Object.assign({},x));PBQ.filter(o=>o.op==='cell'&&o.s==='Supplier Receipts'&&o.c===5&&(!o.doneAt||o.doneAt>(SEC.at||0)-2000)).forEach(o=>{const x=L.find(y=>y.row===o.r);if(x){x.po=String(o.v);x.pend=1}});return L}
+function srFor(j){const po=(j.tab.match(/^\d+/)||[''])[0];return srRows().filter(x=>x.po&&(x.po===j.tab||x.po===po))}
+function srLine(x){return '<div style="display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #eee;font-size:14px"><span class="muted" style="width:78px;flex:none">'+esc(x.d.replace(/, \d{4}$/,''))+'</span><span style="flex:1">'+esc(x.sup)+(x.what?' <span class="muted" style="font-size:12px">· '+esc(x.what)+'</span>':'')+(x.pend?' <span style="color:#e07a00">●</span>':'')+'</span><b>'+pbM(x.amt)+'</b>'+(/^https:\/\/qbo\.intuit\.com\//.test(x.link)?' <a href="'+esc(x.link)+'" target="_blank" rel="noopener" style="font-size:12px">QB</a>':'')+'</div>'}
+function srCard(j){const L=srFor(j);const tot=L.reduce((a,x)=>a+x.amt,0);const un=srRows().filter(x=>!x.po).length;
+ return '<div class="secCard"><h4>Receipts from QuickBooks ('+L.length+')</h4>'+(L.length?L.map(srLine).join('')+'<div style="display:flex;padding-top:6px;font-size:15px"><span style="flex:1">Total before tax</span><b>'+pbM(tot)+'</b></div>':'<div class="muted">No receipts tagged to this job yet.</div>')
+  +(un?'<div style="margin-top:8px;color:#e07a00;font-size:14px">'+un+' receipt'+(un>1?'s':'')+' need a job — open 📥 Receive to pick.</div>':'')
+  +'<div class="muted" style="font-size:12px;margin-top:4px">Comes from QuickBooks each afternoon (receipts tagged with this job\'s customer/project or PO).</div></div>'}
+function srPickCard(){const L=srRows().filter(x=>!x.po);if(!L.length)return '';const opts=rcvPOs().concat([{v:'shop',l:'Shop / not a job'}]);
+ return '<div class="secCard" style="border:2px solid #e07a00"><h4>Receipts that need a job ('+L.length+')</h4>'+L.map(x=>srLine(x)+'<div style="display:flex;gap:6px;margin:4px 0 8px"><select data-srsel="'+x.row+'" style="flex:1;padding:10px;font-size:16px"><option value="">Pick a job…</option>'+opts.map(o=>'<option value="'+esc(o.v)+'">'+esc(o.l)+'</option>').join('')+'</select><button data-srset="'+x.row+'" style="padding:10px 14px;font-weight:700">Save</button></div>').join('')+'</div>'}
+function srWire(v){v.querySelectorAll('[data-srset]').forEach(b=>b.onclick=()=>{const r=+b.dataset.srset;const sel=v.querySelector('[data-srsel="'+r+'"]');const val=sel&&sel.value;if(!val)return;const x=srRows().find(y=>y.row===r);pbQ({op:'cell',s:'Supplier Receipts',r,c:5,v:val,lab:'Receipt '+(x?x.sup+' '+pbM(x.amt):'')+' → '+val});secRender()})}
 
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
