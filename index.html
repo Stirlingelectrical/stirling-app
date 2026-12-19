@@ -2667,6 +2667,12 @@ function scanSvcGuess(n){const S=scanSvcs();if(!S.length)return '';const j=scanJ
  if(SCAN.svcDef&&S.includes(SCAN.svcDef))return SCAN.svcDef;return S.length===1?S[0]:''}
 function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="padding:8px;font-size:15px;max-width:100%">'+['<option value="">Billed as material</option>'].concat(S.map(s=>'<option'+(s===v?' selected':'')+'>'+esc(s)+'</option>')).join('')+'</select>'}
 
+
+/* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
+var APP_BUILD='20261219205614';
+function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
+setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
+
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
  h+='<div class="secCard"><h4>Mode</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.keys(SCAN_MODES).map(k=>'<button data-smode="'+k+'" style="padding:12px;font-size:15px;'+(SCAN.mode===k?'background:'+SCAN_MODES[k].c+';color:#fff;font-weight:700':'')+'">'+SCAN_MODES[k].l+'</button>').join('')+'</div>';
