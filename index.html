@@ -579,7 +579,7 @@ async function init(){
  if(!db){clearTimeout(timer);if(cached)goOffline();else useLocal();return}
  offline=false;
  try{db.doc('pricing/book').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.services&&c.services.length){BOOK_G=JSON.parse(JSON.stringify(c));applyPlanBook();try{localStorage.setItem('fpbook',JSON.stringify(c))}catch(e){}render()}}},()=>{})}catch(e){}
- try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
+ try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(c.sc&&typeof c.sc==='object'){LEARN=JSON.parse(JSON.stringify(c.sc));try{localStorage.setItem('fpcodes',JSON.stringify(LEARN))}catch(e){}}if(Array.isArray(c.scq)){SCQ=JSON.parse(JSON.stringify(c.scq));try{localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}}if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/hours').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.h&&typeof c.h==='object'){HRSOV=JSON.parse(JSON.stringify(c.h));try{localStorage.setItem('fphrs',JSON.stringify(HRSOV))}catch(e){}render();if(takeoffRedraw)try{takeoffRedraw()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/catalog').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.items){CATALOG=JSON.parse(JSON.stringify(c));applySettings();try{localStorage.setItem('fpcat',JSON.stringify(c))}catch(e){}}}},()=>{})}catch(e){}
  window.claude.use('room').then(r=>{roomApi=r}).catch(()=>{roomApi=null});
@@ -2015,13 +2015,13 @@ async function secLoad(force){
  catch(e){secStatus('Couldn’t read the sheet: '+(e.message||e)+(SEC.wb?'. Showing the last copy.':''))}
  SEC.busy=false;secRender();if(SEC.cur==='home')homeRender()}
 function secStatus(t){const s=$('secStat');if(s)s.textContent=t||(SEC.at?'From your sheet '+new Date(SEC.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}
-function secShow(k){SEC.cur=k;document.body.classList.toggle('secOther',k!=='plans'&&k!=='home');document.body.classList.toggle('secHome',k==='home');const tt=$('secTitle');if(tt)tt.textContent={plans:'Floor plans',morning:'Morning',calendar:'Calendar',todo:'To-do',supplier:'Supplier',jobmat:'Supplier › Material',inventory:'Inventory'}[k]||'';if(k==='home'){homeRender();secLoad(false);return}document.querySelectorAll('#secNav button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
+function secShow(k){SEC.cur=k;document.body.classList.toggle('secOther',k!=='plans'&&k!=='home');document.body.classList.toggle('secHome',k==='home');const tt=$('secTitle');if(tt)tt.textContent={plans:'Floor plans',morning:'Morning',calendar:'Calendar',todo:'To-do',supplier:'Supplier',jobmat:'Supplier › Material',inventory:'Inventory',scan:'Scan mode'}[k]||'';if(k==='home'){homeRender();secLoad(false);return}document.querySelectorAll('#secNav button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
  try{localStorage.setItem('fpsecCur',k)}catch(e){}
  if(k==='plans'){try{render();fit()}catch(e){}return}
  secRender();secLoad(false)}
 function secRender(){const v=$('secBody');if(!v||SEC.cur==='plans')return;secStatus(SEC.busy?'Reading your sheet…':'');
  if(!SEC.wb){v.innerHTML='<div class="muted" style="padding:20px">'+(SEC.busy?'Reading your sheet…':'Nothing loaded yet. Tap Refresh.')+'</div>';return}
- try{v.innerHTML=SEC.cur==='morning'?secMorning():SEC.cur==='calendar'?secCal():SEC.cur==='supplier'?secSupplier():SEC.cur==='jobmat'?secJobMat():SEC.cur==='inventory'?secInv():secTodo()}catch(e){v.innerHTML='<div class="muted" style="padding:20px">Couldn’t show this: '+esc(e.message||e)+'</div>'}
+ try{v.innerHTML=SEC.cur==='morning'?secMorning():SEC.cur==='calendar'?secCal():SEC.cur==='supplier'?secSupplier():SEC.cur==='jobmat'?secJobMat():SEC.cur==='inventory'?secInv():SEC.cur==='scan'?secScan():secTodo()}catch(e){v.innerHTML='<div class="muted" style="padding:20px">Couldn’t show this: '+esc(e.message||e)+'</div>'}
  v.querySelectorAll('[data-jobpo]').forEach(b=>b.onclick=()=>{const po=b.dataset.jobpo;const j=JOBS&&Object.values(JOBS).find(x=>String(x.po)===po);SEC.jobTab=j?j.tab:null;SEC.jobPo=po;SEC.stage='service';secShow('jobmat');if(!j){try{jobsLoad(true).then(()=>{const k=JOBS&&Object.values(JOBS).find(x=>String(x.po)===po);if(k){SEC.jobTab=k.tab;secRender()}})}catch(e){}}});
  v.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{SEC.stage=b.dataset.stage;secRender()});
  v.querySelectorAll('[data-sendkeys]').forEach(a=>a.addEventListener('click',()=>{try{const ks=JSON.parse(a.dataset.sendkeys);const t=Date.now();ks.forEach(k=>{if(MARKS[k])MARKS[k].sent=t});markSave()}catch(e){}setTimeout(()=>secRender(),300)}));
@@ -2029,6 +2029,7 @@ function secRender(){const v=$('secBody');if(!v||SEC.cur==='plans')return;secSta
  v.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>secShow('supplier'));
  if(SEC.cur==='supplier')try{rsWire(v)}catch(e){}
  if(SEC.cur==='inventory')try{invWire(v)}catch(e){}
+ if(SEC.cur==='scan')try{scanWire(v)}catch(e){}
  v.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const d=+b.dataset.cm;const t=secDate(secToday());let y=SEC.calM?SEC.calM[0]:t.getUTCFullYear(),m=SEC.calM?SEC.calM[1]:t.getUTCMonth();if(d===0){y=t.getUTCFullYear();m=t.getUTCMonth()}else{m+=d;y+=Math.floor(m/12);m=((m%12)+12)%12}SEC.calM=[y,m];secRender()})}
 
 function secSupplier(){const R=SEC.wb.todoR||[],T=SEC.wb.todoT||[];const H=R[5]||[];const ix=(nm,from,def)=>{const i=H.findIndex((h,j)=>j>=(from||0)&&String(h).trim().toLowerCase()===nm);return i>=0?i:def};
@@ -2049,10 +2050,11 @@ function invParse(IR,MT,MS,SC){const items=[];for(let i=15;i<IR.length;i++){cons
  const codes={},trade={};(SC||[]).slice(1).forEach(r=>{const c=String(r[0]||'').trim(),it=String(r[1]||'').trim(),tn=String(r[2]||'').trim();if(c&&it)codes[c.toUpperCase()]=it;if(it&&tn)trade[it.toUpperCase()]=tn});
  items.forEach(it=>{it.tn=trade[it.n.toUpperCase()]||'';it.sc=Object.keys(codes).filter(k=>codes[k]===it.n)});
  return {items,ro:{tr:ro(MT),sh:ro(MS)},codes}}
+var LEARN={},SCQ=[];try{LEARN=JSON.parse(localStorage.getItem('fpcodes')||'{}')||{};SCQ=JSON.parse(localStorage.getItem('fpscq')||'[]')||[]}catch(e){}
 var INVQ=[];try{INVQ=JSON.parse(localStorage.getItem('fpinvq')||'[]')||[]}catch(e){INVQ=[]}
 const INV_LOC={tr:'Truck 1',sh:'Shop'};
 function invJobs(){const J=Object.keys(JOBS||{});const act=[];try{(SEC.wb.todoR||[]).forEach(r=>(r||[]).forEach(c=>{const t=String(c||'').trim();if(/^\d{4}\b/.test(t))act.push(t.slice(0,4))}))}catch(e){}J.sort((a,b)=>{const pa=act.includes(a.slice(0,4))?0:1,pb=act.includes(b.slice(0,4))?0:1;return pa-pb||b.localeCompare(a)});return J}
-function invSave(){try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}markSave()}
+function invSave(){try{localStorage.setItem('fpinvq',JSON.stringify(INVQ));localStorage.setItem('fpcodes',JSON.stringify(LEARN));localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}markSave()}
 function invDelta(){const d={};INVQ.forEach(x=>{if(x.sent&&x.sent<=(SEC.at||0))return;const k=x.i.toUpperCase();const o=d[k]=d[k]||{tr:0,sh:0};if(x.f==='Truck 1')o.tr-=x.q;if(x.f==='Shop')o.sh-=x.q;if(x.t==='Truck 1')o.tr+=x.q;if(x.t==='Shop')o.sh+=x.q});return d}
 function invNow(it){const d=invDelta()[it.n.toUpperCase()]||{tr:0,sh:0};return {tr:Math.round((it.tr+d.tr)*100)/100,sh:Math.round((it.sh+d.sh)*100)/100}}
 function invLow(it,c){const I=SEC.wb.inv;const k=it.n.toUpperCase();const a=I.ro.tr[k],b=I.ro.sh[k];return {tr:a!=null&&c.tr<=a,sh:b!=null&&c.sh<=b,any:(a!=null&&c.tr<=a)||(b!=null&&c.sh<=b)}}
@@ -2068,9 +2070,9 @@ function secInv(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div cla
  const vT=I.items.reduce((s,it)=>s+Math.max(0,invNow(it).tr)*it.cost,0),vS=I.items.reduce((s,it)=>s+Math.max(0,invNow(it).sh)*it.cost,0);
  const pend=INVQ.filter(x=>!x.sent);
  let h='';
- if(pend.length){const url=SHEET_HOOK+'?inv='+encodeURIComponent(JSON.stringify(pend.map(x=>x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n})));
+ if(pend.length||SCQ.some(x=>!x.sent)){const url=invSendUrl(pend);
   h+='<a class="sendSheet" href="'+esc(url)+'" target="_blank" rel="noopener" data-invsend="'+esc(JSON.stringify(pend.map(x=>x.id)))+'">📤 Send '+pend.length+' inventory change'+(pend.length>1?'s':'')+' to the sheet</a>';
-  h+='<div class="secCard"><h4>Waiting to send ('+pend.length+')</h4>'+pend.map(x=>'<div class="todoCard"><div class="todoTop"><span class="pill">'+n(x.q)+'</span><b>'+esc(x.i)+'</b><span class="muted">'+esc(x.f)+' → '+(x.job?'<b>'+esc(x.job)+'</b> (billed on the job)':esc(x.t)+(x.n&&x.n!=='From the app'?' · '+esc(x.n):''))+'</span><button data-invundo="'+esc(x.id)+'" style="margin-left:auto;padding:2px 8px">Undo</button></div></div>').join('')+'</div>'}
+  h+='<div class="secCard"><h4>Waiting to send ('+pend.length+')</h4>'+pend.map(x=>'<div class="todoCard"><div class="todoTop"><span class="pill">'+n(x.q)+'</span><b>'+esc(x.i)+'</b><span class="muted">'+(x.ret?'<b>'+esc(x.job)+'</b> → '+esc(x.t)+' (returned, off the bill)':esc(x.f)+' → '+(x.job?'<b>'+esc(x.job)+'</b> (billed on the job)':esc(x.t)+(x.n&&x.n!=='From the app'?' · '+esc(x.n):'')))+'</span><button data-invundo="'+esc(x.id)+'" style="margin-left:auto;padding:2px 8px">Undo</button></div></div>').join('')+'</div>'}
  else h+='<div class="muted" style="margin:-2px 0 8px">✓ Sheet is up to date with your inventory changes.</div>';
  h+='<div class="secCard"><div style="position:relative;margin-bottom:8px"><input id="invQ" autocomplete="off" value="'+esc(SEC.invQ||'')+'" placeholder="Search or scan (name, SKU, label code)" style="width:100%;box-sizing:border-box;padding:10px 40px 10px 10px;font-size:16px"><button id="invClr" style="display:'+(SEC.invQ?'block':'none')+';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border-radius:50%;border:none;background:#dde;color:#334;font-size:16px">✕</button></div>'
   +'<div style="display:flex;gap:6px;margin-bottom:8px"><button id="invCam" style="flex:1;padding:12px;font-size:16px;background:#1f3b57;color:#fff;font-weight:700">📷 Scan with camera</button><button id="invScan" style="flex:1;padding:12px;font-size:16px;background:#fff;color:#1f3b57;font-weight:700;border:2px solid #1f3b57">▦ Eyoyo scanner</button></div>'+(SEC.invMsg?'<div style="margin:-2px 0 8px;font-size:14px;color:'+(SEC.invMsg[0]==='✓'?'#174':'#a11')+'">'+esc(SEC.invMsg)+'</div>':'')+'<div class="calTop" style="flex-wrap:wrap">'+btn('all','In stock')+btn('tr','🚚 Truck')+btn('sh','🏠 Shop')+btn('low','⚠ Low'+(nLow?' ('+nLow+')':''))+btn('tools','🔧 Tools')+'</div>'
@@ -2104,7 +2106,83 @@ async function camScan(onCode){const old=document.getElementById('camPop');if(ol
  if(det){const loop=async()=>{if(done)return;try{if(video.readyState>=2){const r=await det.detect(video);if(r&&r.length)return got(r[0].rawValue)}}catch(e){}setTimeout(loop,180)};loop()}
  else{try{zx=await bcZX();const tick=async()=>{if(done)return;try{const r=await zx.decodeOnce(video,true,true);if(r)return got(r.getText())}catch(e){}if(!done)setTimeout(tick,200)};tick()}catch(e){msg('Couldn’t start the barcode reader. Tap “Take a photo instead”.')}}}
 
-function invFind(code){const I=SEC.wb&&SEC.wb.inv;code=String(code||'').trim().toUpperCase();if(!I||!code)return null;const nm=I.codes&&I.codes[code];if(nm){const f=I.items.find(x=>x.n===nm);if(f)return f}return I.items.find(x=>x.code.toUpperCase()===code||x.mfr.toUpperCase()===code||x.n.toUpperCase()===code)||null}
+
+// ---- Scan mode: pick a mode (or scan a mode code), then zap parts one after another ----
+const SCAN_MODES={s2t:{l:'Shop → Truck',f:'Shop',t:'Truck 1',c:'#1f3b57'},t2s:{l:'Truck → Shop',f:'Truck 1',t:'Shop',c:'#1f3b57'},t2j:{l:'Truck → Job',f:'Truck 1',job:1,c:'#a11'},s2j:{l:'Shop → Job',f:'Shop',job:1,c:'#a11'},ret:{l:'Job → Truck (return)',t:'Truck 1',job:1,ret:1,c:'#174'},cntT:{l:'Count truck',cnt:'tr',c:'#7a5b00'},cntS:{l:'Count shop',cnt:'sh',c:'#7a5b00'}};
+var SCAN={mode:'',job:'',list:[],msg:''};try{const o=JSON.parse(localStorage.getItem('fpscan')||'null');if(o)SCAN=Object.assign(SCAN,o)}catch(e){}
+function scanSave(){try{localStorage.setItem('fpscan',JSON.stringify(SCAN))}catch(e){}}
+function scanBuzz(p){try{navigator.vibrate&&navigator.vibrate(p||60)}catch(e){}}
+function scanQty(n){const r=SCAN.list.find(x=>x.n===n);return r?r.q:0}
+function scanCode(raw){const code=String(raw||'').trim();if(!code)return;const U=code.toUpperCase();
+ if(U.startsWith('SE:MODE:')){const m=Object.keys(SCAN_MODES).find(k=>k.toUpperCase()===U.slice(8));if(m){if(SCAN.list.length&&SCAN.mode!==m){SCAN.msg='Finish or clear the list before switching mode.';scanBuzz([80,60,80])}else{SCAN.mode=m;SCAN.msg='Mode: '+SCAN_MODES[m].l;scanBuzz()}}scanSave();secRender();return}
+ if(U.startsWith('SE:JOB:')){const p=U.slice(7);const t=invJobs().find(j=>j.toUpperCase().startsWith(p));if(t){SCAN.job=t;SCAN.msg='Job: '+t;scanBuzz()}else SCAN.msg='No job tab starting with '+p;scanSave();secRender();return}
+ if(U==='SE:UNDO'){scanUndo();return}
+ if(U==='SE:DONE'){scanCommit();return}
+ if(!SCAN.mode){SCAN.msg='Pick a mode first (or scan a mode code).';scanBuzz([80,60,80]);secRender();return}
+ const md=SCAN_MODES[SCAN.mode];if(md.job&&!SCAN.job){SCAN.msg='Pick the job first (or scan its job code).';scanBuzz([80,60,80]);secRender();return}
+ const it=invFind(code);if(!it){scanBuzz([200]);learnCode(code,()=>scanCode(code));return}
+ let r=SCAN.list.find(x=>x.n===it.n);if(!r){r={n:it.n,q:0};SCAN.list.push(r)}r.q++;SCAN.last=it.n;scanBuzz();
+ SCAN.msg='✓ '+it.n+' × '+r.q;
+ if(md.f==='Truck 1'||md.f==='Shop'){const loc=md.f==='Truck 1'?'tr':'sh';const k=it.n.toUpperCase();const ro=SEC.wb.inv.ro[loc][k];const left=invNow(it)[loc]-r.q;
+  if(left<0){SCAN.msg+=' — ⚠ that’s more than the '+(loc==='tr'?'truck':'shop')+' shows ('+invNow(it)[loc]+')';scanBuzz([100,60,100,60,100])}
+  else if(ro!=null&&left<=ro){SCAN.msg+=' — ⚠ '+(loc==='tr'?'Truck':'Shop')+' low: '+left+' left (reorder at '+ro+')';SCAN.low=it.n;scanBuzz([100,60,100])}}
+ scanSave();secRender()}
+function scanUndo(){if(!SCAN.list.length){SCAN.msg='Nothing to undo.';secRender();return}const n=SCAN.last||SCAN.list[SCAN.list.length-1].n;const r=SCAN.list.find(x=>x.n===n)||SCAN.list[SCAN.list.length-1];r.q--;if(r.q<=0)SCAN.list=SCAN.list.filter(x=>x!==r);SCAN.last='';SCAN.msg='Undid one '+r.n;scanBuzz([40,40,40]);scanSave();secRender()}
+function scanCommit(){const md=SCAN_MODES[SCAN.mode];if(!md||!SCAN.list.length){SCAN.msg='Nothing to add.';secRender();return}let n=0;
+ SCAN.list.forEach(r=>{if(!(r.q>0)&&!md.cnt)return;const it=SEC.wb.inv.items.find(x=>x.n===r.n);
+  if(md.cnt){if(!it)return;const L=md.cnt==='tr'?'Truck 1':'Shop';const cur=invNow(it)[md.cnt];const diff=Math.round((r.q-cur)*100)/100;if(!diff)return;invAdd(r.n,Math.abs(diff),diff>0?'Count':L,diff>0?L:'Count','Stock check (scan): counted '+r.q+' (app)');n++;return}
+  if(md.ret){invAdd(r.n,r.q,'Job',md.t,'Returned from '+SCAN.job);const x=INVQ[INVQ.length-1];x.job=SCAN.job;x.ret=1;n++;return}
+  if(md.job){invAdd(r.n,r.q,md.f,'Job','Used on '+SCAN.job);INVQ[INVQ.length-1].job=SCAN.job;n++;return}
+  invAdd(r.n,r.q,md.f,md.t,'Moved (scan)');n++});
+ invSave();SCAN.list=[];SCAN.last='';SCAN.msg='✓ Added '+n+' line'+(n===1?'':'s')+' to the waiting list. Tap Send to put them in the sheet.';scanBuzz([60,40,60]);scanSave();secRender()}
+function invSendUrl(pend){const sc=SCQ.filter(x=>!x.sent);return SHEET_HOOK+'?inv='+encodeURIComponent(JSON.stringify(pend.map(x=>x.ret?{i:x.i,q:x.q,f:x.t,job:x.job,ret:1}:x.job?{i:x.i,q:x.q,f:x.f,job:x.job}:{i:x.i,q:x.q,f:x.f,t:x.t,n:x.n})))+(sc.length?'&sc='+encodeURIComponent(JSON.stringify(sc.map(x=>({c:x.c,i:x.i})))):'')}
+function invSendBar(){const pend=INVQ.filter(x=>!x.sent),sc=SCQ.filter(x=>!x.sent);if(!pend.length&&!sc.length)return '';const n=pend.length+sc.length;
+ return '<a class="sendSheet" href="'+esc(invSendUrl(pend))+'" target="_blank" rel="noopener" data-invsend="'+esc(JSON.stringify(pend.map(x=>x.id)))+'">📤 Send '+n+' change'+(n>1?'s':'')+' to the sheet'+(sc.length?' ('+sc.length+' new barcode'+(sc.length>1?'s':'')+')':'')+'</a>'}
+function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
+ const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
+ h+='<div class="secCard"><h4>Mode</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+Object.keys(SCAN_MODES).map(k=>'<button data-smode="'+k+'" style="padding:12px;font-size:15px;'+(SCAN.mode===k?'background:'+SCAN_MODES[k].c+';color:#fff;font-weight:700':'')+'">'+SCAN_MODES[k].l+'</button>').join('')+'</div>';
+ if(md&&md.job)h+='<select id="sJob" style="width:100%;margin-top:8px;padding:12px;font-size:16px"><option value="">Pick the job…</option>'+invJobs().map(t=>'<option'+(t===SCAN.job?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
+ h+='</div>';
+ h+='<div class="secCard" style="border-left:6px solid '+(md?md.c:'#999')+'"><div style="font-size:18px;font-weight:700;margin-bottom:6px">'+(md?esc(md.l)+(md.job?(SCAN.job?' · '+esc(SCAN.job):' · pick a job'):''):'Pick a mode above')+'</div>'
+  +'<div style="display:flex;gap:6px"><input id="sIn" autocomplete="off" placeholder="Scan here (Eyoyo) or type a code" style="flex:1;min-width:0;padding:12px;font-size:17px"><button id="sCam" style="padding:12px 14px;font-size:18px">📷</button></div>'
+  +(SCAN.msg?'<div style="margin-top:8px;font-size:15px;color:'+(/^✓/.test(SCAN.msg)&&!/⚠/.test(SCAN.msg)?'#174':/⚠|Unknown|first|Finish|No job/.test(SCAN.msg)?'#a11':'inherit')+'">'+esc(SCAN.msg)+(SCAN.low&&/low/.test(SCAN.msg)?' <button data-slow style="margin-left:6px;padding:4px 8px;font-size:13px">+ Restock list</button>':'')+'</div>':'')
+  +'</div>';
+ const tot=SCAN.list.reduce((a,r)=>a+r.q,0);
+ h+='<div class="secCard"><div style="display:flex;align-items:center;gap:8px"><h4 style="margin:0;flex:1">Scanned ('+SCAN.list.length+' part'+(SCAN.list.length===1?'':'s')+', '+n(tot)+' total)</h4><button id="sUndo" style="padding:8px 10px">↶ Undo last</button></div>';
+ h+=SCAN.list.length?SCAN.list.map((r,i)=>{const it=I.items.find(x=>x.n===r.n);const c=it?invNow(it):{tr:0,sh:0};return '<div class="todoCard"><div class="todoTop"><button data-sq="'+i+'" style="min-width:52px;padding:8px;font-size:17px;font-weight:700">'+n(r.q)+'</button><b>'+esc(r.n)+'</b><span class="muted">🚚 '+n(c.tr)+' · 🏠 '+n(c.sh)+'</span><button data-sx="'+i+'" style="margin-left:auto;padding:2px 8px">✕</button></div></div>'}).join(''):'<div class="muted" style="margin:6px 0">Nothing scanned yet. Each scan adds 1. Tap a number to type a different amount.</div>';
+ if(SCAN.list.length)h+='<div style="display:flex;gap:6px;margin-top:8px"><button id="sDone" style="flex:2;padding:14px;font-size:17px;background:#174;color:#fff;font-weight:700">✓ Done — add to waiting list</button><button id="sClear" style="flex:1;padding:14px">Clear</button></div>';
+ h+='</div>';
+ h+='<div class="secCard"><button id="sCodes" style="width:100%;padding:12px;font-size:15px">🖨 Print mode codes (modes, undo, done, your jobs)</button></div>';
+ return h+'<div class="muted secFoot">Scan a mode code (or tap a mode), pick the job for job modes, then zap parts. Same part again adds 1. Undo takes the last one off. Done puts the list on the waiting list; the green Send button writes it to the sheet. Job modes add the parts to that job’s material list as sold from stock; returns take them back off the job and put them on the truck. Count modes set the truck or shop count to what you scanned.</div>'}
+function scanPrint(){const jobs=invJobs().slice(0,24);const codes=Object.keys(SCAN_MODES).map(k=>['SE:MODE:'+k.toUpperCase(),SCAN_MODES[k].l]).concat([['SE:UNDO','Undo last scan'],['SE:DONE','Done (add to waiting list)']]).concat(jobs.map(t=>['SE:JOB:'+t.slice(0,4),'Job '+t]));
+ const w=window.open('','_blank');if(!w){alert('Allow pop-ups to print the codes.');return}
+ w.document.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stirling scan codes</title><style>body{font:14px system-ui,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{border:1px solid #bbb;border-radius:8px;padding:8px;text-align:center;break-inside:avoid}.c svg{width:120px;height:120px}h1{font-size:18px}@media print{button{display:none}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script></head><body><h1>Stirling Electrical · scan codes</h1><button onclick="print()" style="padding:10px 16px;font-size:16px;margin-bottom:12px">Print</button><div class="g" id="g"></div><script>const C='+JSON.stringify(codes)+';const g=document.getElementById("g");C.forEach(function(c){const q=qrcode(0,"M");q.addData(c[0]);q.make();const d=document.createElement("div");d.className="c";d.innerHTML=q.createSvgTag({scalable:true,margin:2})+"<div><b>"+c[1].replace(/</g,"&lt;")+"</b></div><div style=\\"font-size:11px;color:#666\\">"+c[0]+"</div>";g.appendChild(d)});<\/script></body></html>');w.document.close()}
+function scanWire(v){const si=v.querySelector('#sIn');
+ if(si){si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const val=si.value;si.value='';scanCode(val)}};setTimeout(()=>{try{const a=document.activeElement;if(!a||a===document.body||a.id==='sIn')si.focus()}catch(e){}},50)}
+ v.querySelectorAll('[data-smode]').forEach(b=>b.onclick=()=>{const k=b.dataset.smode;if(SCAN.list.length&&SCAN.mode!==k){if(!confirm('Switch mode and clear the '+SCAN.list.length+' scanned parts?'))return;SCAN.list=[]}SCAN.mode=k;SCAN.msg='';scanSave();secRender()});
+ const sj=v.querySelector('#sJob');if(sj)sj.onchange=()=>{SCAN.job=sj.value;SCAN.msg=sj.value?'Job: '+sj.value:'';scanSave();secRender()};
+ const cam=v.querySelector('#sCam');if(cam)cam.onclick=()=>camScan(c=>scanCode(c));
+ const u=v.querySelector('#sUndo');if(u)u.onclick=scanUndo;
+ const dn=v.querySelector('#sDone');if(dn)dn.onclick=scanCommit;
+ const cl=v.querySelector('#sClear');if(cl)cl.onclick=()=>{if(confirm('Clear the scanned list?')){SCAN.list=[];SCAN.msg='';scanSave();secRender()}};
+ const pc=v.querySelector('#sCodes');if(pc)pc.onclick=scanPrint;
+ const lw=v.querySelector('[data-slow]');if(lw)lw.onclick=()=>{const it=SEC.wb.inv.items.find(x=>x.n===SCAN.low);if(it){RESTOCK.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:it.n,q:0,w:SCAN_MODES[SCAN.mode].f==='Shop'?'shop':'truck',lk:it.code?{c:it.code,s:'Rexel'}:null,at:Date.now()});markSave();SCAN.msg='✓ Added '+it.n+' to the restock list';SCAN.low='';scanSave();secRender()}};
+ v.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const r=SCAN.list[+b.dataset.sq];const q=prompt('How many '+r.n+'?',r.q);if(q===null)return;const x=parseFloat(q);if(!(x>=0)){alert('Type a number.');return}r.q=x;if(!x&&!SCAN_MODES[SCAN.mode].cnt)SCAN.list=SCAN.list.filter(y=>y!==r);scanSave();secRender()});
+ v.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{SCAN.list.splice(+b.dataset.sx,1);scanSave();secRender()});
+ v.querySelectorAll('[data-invsend]').forEach(a=>a.addEventListener('click',()=>{try{const ids=JSON.parse(a.dataset.invsend);const t=Date.now();SCQ.forEach(x=>{if(!x.sent)x.sent=t});INVQ.forEach(x=>{if(ids.includes(x.id))x.sent=t});invSave()}catch(e){}setTimeout(()=>secRender(),300)}))}
+
+
+// Unknown barcode (a maker's UPC etc.): pick the part once, and from then on that barcode opens it.
+function learnCode(code,then){const I=SEC.wb&&SEC.wb.inv;if(!I)return;const old=document.getElementById('markPop');if(old)old.remove();
+ const d=document.createElement('div');d.id='markPop';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+ d.innerHTML='<div style="background:var(--bg,#fff);color:inherit;width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:14px;display:grid;gap:8px;max-height:92vh;overflow:auto"><b>New barcode: '+esc(code)+'</b><div class="muted">Which part is this? Pick it once and this barcode will open it from now on.</div><input id="lcQ" autocomplete="off" placeholder="Search the part (name, SKU)" style="padding:12px;font-size:16px"><div id="lcL"></div><button data-x="1" style="padding:12px">Cancel</button></div>';
+ document.body.appendChild(d);const q=d.querySelector('#lcQ'),L=d.querySelector('#lcL');
+ const draw=()=>{const W=q.value.trim().toUpperCase().split(/\s+/).filter(Boolean);let R=I.items;if(W.length)R=R.filter(it=>{const h=(it.n+' '+it.code+' '+it.mfr+' '+(it.tn||'')).toUpperCase();return W.every(w=>h.includes(w))});else R=[];
+  L.innerHTML=R.slice(0,30).map((it,i)=>'<div data-lc="'+i+'" style="padding:12px;border-bottom:1px solid #ddd;cursor:pointer"><b>'+esc(it.n)+'</b>'+(it.tn?'<div class="muted" style="font-size:13px">'+esc(it.tn)+'</div>':'')+'</div>').join('')||(W.length?'<div class="muted">Nothing matches. Only parts in your Inventory tab can be linked.</div>':'');
+  L.querySelectorAll('[data-lc]').forEach(x=>x.onclick=()=>{const it=R[+x.dataset.lc];const k=String(code).trim().toUpperCase();LEARN[k]=it.n;SCQ.push({c:String(code).trim(),i:it.n,at:Date.now()});invSave();d.remove();if(then)then(it)})};
+ q.oninput=draw;d.querySelector('[data-x]').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()};setTimeout(()=>q.focus(),50)}
+
+function invFind(code){const I=SEC.wb&&SEC.wb.inv;code=String(code||'').trim().toUpperCase();if(!I||!code)return null;const nm=LEARN[code]||(I.codes&&I.codes[code]);if(nm){const f=I.items.find(x=>x.n===nm);if(f)return f}return I.items.find(x=>x.code.toUpperCase()===code||x.mfr.toUpperCase()===code||x.n.toUpperCase()===code)||null}
 function invPick(name){const I=SEC.wb.inv;const it=I&&I.items.find(x=>x.n===name);if(!it)return;const c=invNow(it);const old=document.getElementById('markPop');if(old)old.remove();
  const d=document.createElement('div');d.id='markPop';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
  let loc=SEC.invLoc||(c.tr>0||!(c.sh>0)?'tr':'sh');
@@ -2128,13 +2206,13 @@ function invPick(name){const I=SEC.wb.inv;const it=I&&I.items.find(x=>x.n===name
 function invWire(v){const qi=v.querySelector('#invQ'),cb=v.querySelector('#invClr');let tm=null;
  if(qi){qi.oninput=()=>{SEC.invQ=qi.value;if(cb)cb.style.display=qi.value?'block':'none';clearTimeout(tm);tm=setTimeout(()=>{const p=qi.selectionStart;secRender();const n=document.getElementById('invQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}},250)}}
  if(cb){cb.onmousedown=e=>e.preventDefault();cb.onclick=()=>{SEC.invQ='';SEC.invMsg='';secRender()}}
- if(qi)qi.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();clearTimeout(tm);const it=invFind(qi.value);if(it){SEC.invQ='';SEC.invMsg='✓ Scanned: '+it.n;secRender();invPick(it.n)}else{SEC.invQ=qi.value;SEC.invMsg=qi.value.trim()?'No part with code “'+qi.value.trim()+'”. Showing search results instead.':'';secRender()}};
- const cm=v.querySelector('#invCam');if(cm)cm.onclick=()=>camScan(code=>{const it=invFind(code);if(it){SEC.invQ='';SEC.invMsg='✓ Scanned: '+it.n;secRender();invPick(it.n)}else{SEC.invQ=code;SEC.invMsg='No part with code “'+code+'”. Showing search results instead.';secRender()}});
+ if(qi)qi.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();clearTimeout(tm);const it=invFind(qi.value);if(it){SEC.invQ='';SEC.invMsg='✓ Scanned: '+it.n;secRender();invPick(it.n)}else{const c=qi.value.trim();if(c&&/^[0-9A-Za-z-]{6,}$/.test(c)&&!/\s/.test(c)){SEC.invQ='';secRender();learnCode(c,it=>{SEC.invMsg='✓ Linked '+c+' to '+it.n;secRender();invPick(it.n)})}else{SEC.invQ=qi.value;SEC.invMsg='';secRender()}}};
+ const cm=v.querySelector('#invCam');if(cm)cm.onclick=()=>camScan(code=>{const it=invFind(code);if(it){SEC.invQ='';SEC.invMsg='✓ Scanned: '+it.n;secRender();invPick(it.n)}else{learnCode(code,it=>{SEC.invMsg='✓ Linked '+code+' to '+it.n;secRender();invPick(it.n)})}});
  const sb=v.querySelector('#invScan');if(sb)sb.onclick=()=>{SEC.invQ='';SEC.invMsg='Ready — scan the label now.';secRender();const n=document.getElementById('invQ');if(n)n.focus()};
  v.querySelectorAll('[data-invf]').forEach(b=>b.onclick=()=>{SEC.invF=b.dataset.invf;secRender()});
  v.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>invPick(b.dataset.inv));
  v.querySelectorAll('[data-invundo]').forEach(b=>b.onclick=()=>{INVQ=INVQ.filter(x=>x.id!==b.dataset.invundo);invSave();secRender()});
- v.querySelectorAll('[data-invsend]').forEach(a=>a.addEventListener('click',()=>{try{const ids=JSON.parse(a.dataset.invsend);const t=Date.now();INVQ.forEach(x=>{if(ids.includes(x.id))x.sent=t});INVQ=INVQ.filter(x=>!x.sent||Date.now()-x.sent<30*864e5);invSave()}catch(e){}setTimeout(()=>secRender(),300)}))}
+ v.querySelectorAll('[data-invsend]').forEach(a=>a.addEventListener('click',()=>{try{const ids=JSON.parse(a.dataset.invsend);const t=Date.now();SCQ.forEach(x=>{if(!x.sent)x.sent=t});SCQ=SCQ.filter(x=>!x.sent||t-x.sent<7*864e5);INVQ.forEach(x=>{if(ids.includes(x.id))x.sent=t});INVQ=INVQ.filter(x=>!x.sent||Date.now()-x.sent<30*864e5);invSave()}catch(e){}setTimeout(()=>secRender(),300)}))}
 
 function rsIndex(){const out=[],seen={};const add=(n,lk,src)=>{n=String(n||'').trim();const k=n.toUpperCase();if(n.length<2||seen[k])return;seen[k]=1;out.push({n,lk:lk||null,src,u:k})};
  RESTOCK.slice().reverse().concat(RSHIST.slice().reverse()).forEach(r=>add(r.n,r.lk,r.w==='tools'?'Tool you added before':'Added before'));(PARTS_SP||[]).forEach(p=>add(p.n,p.lk,p.src));
@@ -2181,7 +2259,7 @@ const SHEET_HOOK='https://script.google.com/macros/s/AKfycbwENaBUQEdSzxdVafMN_-4
 function markAction(m){if(!m)return null;if(m.ordered)return m.ordered==='Backordered'?'backordered':'ordered';if(m.cleared)return 'clear';const s=m.src||'';if(!s)return null;if(/customer/i.test(s))return 'customer';if(/truck/i.test(s))return 'truck';if(/shop/i.test(s))return 'shop';return 'bought'}
 function markPending(j){const out=[];(j.mats||[]).forEach(x=>{const k=markKey(j,x);const m=MARKS[k];if(!m||!(m.at>(m.sent||0)))return;const a=markAction(m);if(!a)return;out.push({key:k,d:{t:j.tab,k:x.k,n:x.name,s:x.svc||'',a,src:/^(customer|truck|shop|clear)$/.test(a)?undefined:(m.src||undefined)}})});return out}
 function markKey(j,x){return [j.tab,x.k,x.svc||'',x.name].join('|')}
-function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),at:Date.now()})}catch(e){}}}
+function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),sc:JSON.parse(JSON.stringify(LEARN)),scq:JSON.parse(JSON.stringify(SCQ)),at:Date.now()})}catch(e){}}}
 function markOrd(j,x){const m=MARKS[markKey(j,x)];return m&&m.ordered?(m.ordered===1?'Ordered':m.ordered):''}
 function markPri(j,x){const m=MARKS[markKey(j,x)];return !!(m&&m.pri)}
 function markOf(j,x){const m=MARKS[markKey(j,x)];const sh=x.sold||(x.qty>0&&x.slip>=x.qty);if(m&&m.ordered&&!sh)return null;if(m&&!m.ordered&&m.src)return m;if(m&&!m.ordered&&m.cleared)return null;if(sh)return {src:x.from||'Bought',sheet:1};return null}
@@ -2285,7 +2363,7 @@ function homeRender(){const h=$('home');if(!h)return;let cal='',todo='',morn='',
   const M=SEC.wb.morning||[];let k=0;M.forEach(r=>{if(String(r[0])==='FALSE'&&String(r[1]||'').trim())k++});if(k)morn=k+' to do today'}}catch(e){}
  const p=Object.keys(plans||{}).length;
  const tile=(k,ic,t,sub)=>'<button class="homeTile" data-h="'+k+'"><span class="hIc">'+ic+'</span><span class="hT">'+t+'</span><span class="hS">'+esc(sub||'')+'</span></button>';
- h.innerHTML='<div class="homeHd">Stirling Electrical</div><div class="homeGrid">'+tile('morning','☀️','Morning',morn)+tile('plans','📐','Floor plans',p?p+' plans':'')+tile('calendar','📅','Calendar',cal)+tile('todo','✅','To-do',todo)+tile('supplier','🏪','Supplier',sup)+tile('inventory','📦','Inventory',(()=>{try{const I=SEC.wb&&SEC.wb.inv;if(!I)return '';const lo=I.items.filter(it=>invLow(it,invNow(it)).any).length;const pq=INVQ.filter(x=>!x.sent).length;return I.items.filter(it=>{const c=invNow(it);return c.tr>0||c.sh>0}).length+' in stock'+(lo?' · '+lo+' low':'')+(pq?' · '+pq+' to send':'')}catch(e){return ''}})())+'</div><div class="muted homeFt">'+(SEC.busy?'Reading your sheet…':SEC.at?'From your sheet '+new Date(SEC.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</div>';
+ h.innerHTML='<div class="homeHd">Stirling Electrical</div><div class="homeGrid">'+tile('morning','☀️','Morning',morn)+tile('plans','📐','Floor plans',p?p+' plans':'')+tile('calendar','📅','Calendar',cal)+tile('todo','✅','To-do',todo)+tile('supplier','🏪','Supplier',sup)+tile('scan','▦','Scan mode',(()=>{try{const m=SCAN_MODES[SCAN.mode];return m?(m.l+(SCAN.list.length?' · '+SCAN.list.length+' scanned':'')):'Move, use, return, count'}catch(e){return ''}})())+tile('inventory','📦','Inventory',(()=>{try{const I=SEC.wb&&SEC.wb.inv;if(!I)return '';const lo=I.items.filter(it=>invLow(it,invNow(it)).any).length;const pq=INVQ.filter(x=>!x.sent).length;return I.items.filter(it=>{const c=invNow(it);return c.tr>0||c.sh>0}).length+' in stock'+(lo?' · '+lo+' low':'')+(pq?' · '+pq+' to send':'')}catch(e){return ''}})())+'</div><div class="muted homeFt">'+(SEC.busy?'Reading your sheet…':SEC.at?'From your sheet '+new Date(SEC.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</div>';
  h.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>secShow(b.dataset.h))}
 (function secInit(){const nav=document.createElement('div');nav.id='secNav';nav.className='tg';
  nav.innerHTML='<button data-s="home">◀ Home</button><span id="secTitle" class="secTitle"></span>';
