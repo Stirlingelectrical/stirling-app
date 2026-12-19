@@ -579,7 +579,7 @@ async function init(){
  if(!db){clearTimeout(timer);if(cached)goOffline();else useLocal();return}
  offline=false;
  try{db.doc('pricing/book').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.services&&c.services.length){BOOK_G=JSON.parse(JSON.stringify(c));applyPlanBook();try{localStorage.setItem('fpbook',JSON.stringify(c))}catch(e){}render()}}},()=>{})}catch(e){}
- try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(c.sc&&typeof c.sc==='object'){LEARN=JSON.parse(JSON.stringify(c.sc));try{localStorage.setItem('fpcodes',JSON.stringify(LEARN))}catch(e){}}if(Array.isArray(c.scq)){SCQ=JSON.parse(JSON.stringify(c.scq));try{localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}}if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
+ try{db.doc('pricing/bought').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.m&&typeof c.m==='object'){MARKS=JSON.parse(JSON.stringify(c.m));if(Array.isArray(c.r))RESTOCK=JSON.parse(JSON.stringify(c.r));if(Array.isArray(c.h))RSHIST=JSON.parse(JSON.stringify(c.h));if(c.jt&&typeof c.jt==='object'){JOBTYPE=JSON.parse(JSON.stringify(c.jt));try{localStorage.setItem('fpjt',JSON.stringify(JOBTYPE))}catch(e){}}if(c.sc&&typeof c.sc==='object'){LEARN=JSON.parse(JSON.stringify(c.sc));try{localStorage.setItem('fpcodes',JSON.stringify(LEARN))}catch(e){}}if(Array.isArray(c.scq)){SCQ=JSON.parse(JSON.stringify(c.scq));try{localStorage.setItem('fpscq',JSON.stringify(SCQ))}catch(e){}}if(Array.isArray(c.iq)){INVQ=JSON.parse(JSON.stringify(c.iq));try{localStorage.setItem('fpinvq',JSON.stringify(INVQ))}catch(e){}}try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK))}catch(e){}try{if(SEC.cur==='jobmat'||SEC.cur==='supplier'||SEC.cur==='inventory')secRender()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/hours').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.h&&typeof c.h==='object'){HRSOV=JSON.parse(JSON.stringify(c.h));try{localStorage.setItem('fphrs',JSON.stringify(HRSOV))}catch(e){}render();if(takeoffRedraw)try{takeoffRedraw()}catch(e){}}}},()=>{})}catch(e){}
  try{db.doc('pricing/catalog').onSnapshot(s=>{if(s&&s.exists){const c=s.data();if(c&&c.items){CATALOG=JSON.parse(JSON.stringify(c));applySettings();try{localStorage.setItem('fpcat',JSON.stringify(c))}catch(e){}}}},()=>{})}catch(e){}
  window.claude.use('room').then(r=>{roomApi=r}).catch(()=>{roomApi=null});
@@ -2030,7 +2030,7 @@ function secRender(){const v=$('secBody');if(!v||SEC.cur==='plans')return;secSta
  if(SEC.cur==='supplier')try{rsWire(v)}catch(e){}
  if(SEC.cur==='inventory')try{invWire(v)}catch(e){}
  if(SEC.cur==='scan')try{scanWire(v)}catch(e){}
- if(SEC.cur==='book'){try{pbWire(v)}catch(e){console.log(e)}if(PB.v!=='svc')try{pbWire2(v)}catch(e){console.log(e)}}
+ if(SEC.cur==='book'){try{pbWire(v)}catch(e){console.log(e)}if(PB.v!=='svc'){try{pbWire2(v)}catch(e){console.log(e)}try{pbWire3(v)}catch(e){console.log(e)}}}
  v.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const d=+b.dataset.cm;const t=secDate(secToday());let y=SEC.calM?SEC.calM[0]:t.getUTCFullYear(),m=SEC.calM?SEC.calM[1]:t.getUTCMonth();if(d===0){y=t.getUTCFullYear();m=t.getUTCMonth()}else{m+=d;y+=Math.floor(m/12);m=((m%12)+12)%12}SEC.calM=[y,m];secRender()})}
 
 function secSupplier(){const R=SEC.wb.todoR||[],T=SEC.wb.todoT||[];const H=R[5]||[];const ix=(nm,from,def)=>{const i=H.findIndex((h,j)=>j>=(from||0)&&String(h).trim().toLowerCase()===nm);return i>=0?i:def};
@@ -2176,10 +2176,10 @@ function secBook(){const P=SEC.wb.pb;if(!P)return '<div class="secCard"><div cla
  let h='<div class="calTop" style="margin-bottom:8px"><button data-pbv="job" class="'+(PB.v==='job'?'on':'')+'">Job price books</button><button data-pbv="svc" class="'+(PB.v==='svc'?'on':'')+'">Services ('+P.cat.length+')</button></div>'+pbSendBar();
  return h+(PB.v==='svc'?pbSvcView():pbJobView())}
 function pbJobView(){const P=SEC.wb.pb,j=pbCurJob();let h='<select id="pbJob" style="width:100%;padding:12px;font-size:16px;margin-bottom:8px">'+pbJobs().map(t=>'<option'+(j&&t===j.tab?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
- if(!j)return h+'<div class="secCard muted">No job price books found.</div>';
+ if(!j)return h+'<div class="secCard muted">No job price books found.</div>';h+=pbTypeCard(j);
  const T=k=>j.top[k]?j.top[k].v:'';const tv=(k,lab,step)=>{const t=j.top[k];if(!t)return '';const pd=pbPend(j.tab,t.row,j.sc+3);return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0">'+lab+'<input data-pbtop="'+t.row+'" data-lab="'+esc(lab)+'" type="number" step="'+step+'" inputmode="decimal" value="'+esc(pd?pd.v:T(k))+'" style="width:90px;padding:8px;font-size:16px'+(pd?';border:2px solid #e07a00':'')+'"></label>'};
  h+='<div class="secCard"><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:15px"><div>Services <b>'+pbM(T('Services total'))+'</b></div><div>Work hours <b>'+(Math.round((+T('Work hours')||0)*100)/100)+'</b></div><div>Travel <b>'+pbM(T('Travel'))+'</b></div><div>With travel <b>'+pbM(T('Services + travel'))+'</b></div></div>'
-  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+pbTimeCard(j);
+  +tv('Drive one way (hrs)','Drive one way (hrs)','0.25')+tv(Object.keys(j.top).find(k=>/^Days on site/.test(k))||'Days on site','Days on site (blank = auto)','0.5')+'</div>'+pbBillCard(j)+(pbJT(j)==='tm'?pbTMCard(j):pbTimeCard(j));
  h+='<div class="secCard"><h4>Services</h4>';
  j.lines.forEach(L=>{const pq=pbPend(j.tab,L.row,j.sc+1),pp=pbPend(j.tab,L.row,j.sc+2+j.hrs),ph=j.hrs?pbPend(j.tab,L.row,j.sc+2):null,pd=pbPend(j.tab,L.row,j.sc+4+j.hrs),px=j.qx?pbPend(j.tab,L.row,j.qx):null,pn=pbPend(j.tab,L.row,j.sc);
   const gone=pn&&pn.v==='';const q=pq?+pq.v:L.q,p=pp?+pp.v:L.p,hh=ph?+ph.v:L.h,dd=pd?pd.v:L.d,xx=px?px.v:L.x;const pend=pq||pp||ph||pd||px||pn;
@@ -2272,13 +2272,13 @@ function pbMatCard(j){const M=(j.mat||[]).concat(j.wire||[]);const P=pbMatPend(j
  if(untag.length)h+='<div class="muted" style="font-size:12px;margin-top:8px">Billed as material (time & material / extras)</div>'+untag.map(row).join('');
  if(!M.length)h+='<div class="muted">No material on this job yet.</div>';
  P.filter(p=>p.op==='addmat').forEach(p=>{h+='<div style="border-top:1px solid #eee;padding:7px 0;font-size:14px">'+esc(p.item)+' <span style="color:#e07a00">● new, not sent</span><div class="muted" style="font-size:12px">'+p.qty+(p.wire?' m':'')+(p.svc?' · for '+esc(p.svc):' · billed as material')+'</div></div>'});
- h+='<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><select id="pbMaT" style="flex:1;min-width:160px;padding:10px;font-size:15px"><option value="">Billed as material</option>'+pbJobSvc(j).map(n=>'<option'+(n===PB.mtag?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div><div style="position:relative;margin-top:6px"><input id="pbMa" autocomplete="off" placeholder="Add a part or wire (e.g. QO120, 12/2, 1104)" value="'+esc(PB.mq||'')+'" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px"><div id="pbMaL"></div></div>';
+ h+='<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><select id="pbMaT" style="flex:1;min-width:160px;padding:10px;font-size:15px"><option value="">Billed as material</option>'+pbJobSvc(j).map(n=>'<option'+(n===PB.mtag&&pbJT(j)!=='tm'?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div><div style="position:relative;margin-top:6px"><input id="pbMa" autocomplete="off" placeholder="Add a part or wire (e.g. QO120, 12/2, 1104)" value="'+esc(PB.mq||'')+'" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px"><div id="pbMaL"></div></div>';
  return h+'<div class="muted" style="font-size:12px;margin-top:4px">Parts for a service go into its price (sheet rebuilds it from the parts + the hours on its line). “Billed as material” parts get your markup on the bill. Catalog services: tap the service and Customize for this job first.</div></div>'}
 function pbTimeCard(j){const T=j.time||[];const logged=Math.round(T.reduce((a,x)=>a+x.h,0)*100)/100;const est=+((j.top['Work hours']||{}).v)||0;const lab=j.lines.find(L=>/^labou?r$/i.test(L.n));
  let h='<div class="secCard"><h4>Hours (from QuickBooks)</h4>';
  if(est>0){const pc=logged/est;const col=pc>1?'#b00020':pc>.85?'#e07a00':'#1b7f3b';h+='<div style="font-size:15px">Logged <b>'+logged+' h</b> of <b>'+(Math.round(est*100)/100)+' h</b> priced</div><div style="height:12px;background:#eee;border-radius:6px;overflow:hidden;margin:6px 0"><div style="height:100%;width:'+Math.min(100,pc*100)+'%;background:'+col+'"></div></div>'+(pc>1?'<div style="color:#b00020;font-weight:700">⚠ '+(Math.round((logged-est)*100)/100)+' h over what the price book allows</div>':pc>.85?'<div style="color:#e07a00">Getting close — '+(Math.round((est-logged)*100)/100)+' h left</div>':'')}
  else h+='<div style="font-size:15px">Logged <b>'+logged+' h</b></div>';
- if(lab||!est){const lq=lab?lab.q:0;if(Math.abs(lq-logged)>0.01&&logged>0)h+='<button id="pbLab" style="width:100%;margin-top:8px;padding:12px;font-weight:700">Bill '+logged+' h as Labour'+(lab?' (now '+lq+' h)':'')+'</button>';else if(lab)h+='<div class="muted" style="margin-top:6px">Labour line matches the logged hours.</div>'}
+
  if(T.length)h+='<details style="margin-top:6px"><summary class="muted">'+T.length+' time entries</summary>'+T.slice(-30).reverse().map(x=>'<div style="font-size:13px;border-top:1px solid #eee;padding:4px 0">'+esc(x.d)+' · <b>'+x.h+' h</b> '+esc(x.w)+'</div>').join('')+'</details>';
  return h+'</div>'}
 function pbBillCard(j){const S=j.sum||{};const g=k=>S[k]!=null?pbM(S[k]):'—';
@@ -2299,6 +2299,37 @@ function pbWire2(v){const j=pbCurJob();if(!j)return;
   if(lab)pbQ({op:'cell',s:j.tab,r:lab.row,c:j.sc+1,v:logged,l:'Labour hours',lab:'Labour → '+logged+' h'});else pbQ({op:'addsvc',s:j.tab,name:'Labour',qty:logged,lab:'Add Labour line: '+logged+' h'});secRender()};
  v.querySelectorAll('[data-pbcust]').forEach(b=>b.onclick=()=>{const row=+b.dataset.pbcust;const L=j.lines.find(x=>x.row===row);if(!L)return;const jn=(j.tab.match(/^\d+/)||[j.tab])[0];
   if(!confirm('Make "'+L.n+' (job '+jn+')" just for this job? Your master service stays the same.'))return;pbQ({op:'cell',s:j.tab,r:row,c:j.sc+5+j.hrs,v:true,l:'customize '+L.n,lab:'Customize '+L.n+' for this job'});PB.open='';secRender()})}
+
+
+/* ---------- Job type: flat rate or time & material ---------- */
+var JOBTYPE={};try{JOBTYPE=JSON.parse(localStorage.getItem('fpjt')||'{}')||{}}catch(e){JOBTYPE={}}
+function pbIsLab(n){return /^labou?r$/i.test(String(n).trim())}
+function pbJT(j){return JOBTYPE[j.tab]||''}
+function pbJTguess(j){return j.lines.length&&j.lines.every(L=>pbIsLab(L.n))?'tm':(!j.lines.length?'':'flat')}
+function pbDaysRow(j){const k=Object.keys(j.top).find(k=>/^Days on site/.test(k));return k?j.top[k]:null}
+function pbLabHrs(j){return Math.round(j.lines.filter(L=>pbIsLab(L.n)).reduce((a,L)=>a+(j.hrs&&L.h!=null?L.h:L.q),0)*100)/100}
+function pbLogged(j){return Math.round((j.time||[]).reduce((a,x)=>a+x.h,0)*100)/100}
+function pbLabGap(j){const pend=pbPending().filter(x=>x.op==='addsvc'&&x.s===j.tab&&pbIsLab(x.name)).reduce((a,x)=>a+(+x.qty||0),0);return Math.round((pbLogged(j)-pbLabHrs(j)-pend)*100)/100}
+function pbSetType(j,t){JOBTYPE[j.tab]=t;try{localStorage.setItem('fpjt',JSON.stringify(JOBTYPE))}catch(e){}markSave();
+ const d=pbDaysRow(j);const dv=d?d.v:'';const dc=j.sc+3;const dropDays=()=>{PBQ=PBQ.filter(x=>!(x.op==='cell'&&!x.sent&&x.s===j.tab&&d&&x.r===d.row&&x.c===dc))};
+ if(t==='tm'){if(d&&dv!==0&&dv!=='0'){dropDays();pbQ({op:'cell',s:j.tab,r:d.row,c:dc,v:0,l:'Days on site',lab:j.tab+': travel off (days on site → 0)'})}
+  const g=pbLabGap(j);if(g>0.01)pbQ({op:'addsvc',s:j.tab,name:'Labour',qty:g,lab:j.tab+': add '+g+' h of Labour (logged in QuickBooks, not billed yet)'})}
+ else if(d&&(dv===0||dv==='0')){dropDays();pbQ({op:'cell',s:j.tab,r:d.row,c:dc,v:'',l:'Days on site',lab:j.tab+': travel back on (days on site → auto)'})}
+ secRender()}
+function pbTypeCard(j){const t=pbJT(j);
+ if(!t){const g=pbJTguess(j);return '<div class="secCard" style="border:2px solid #1b5fa8"><h4>How is this job billed?</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button data-pbjt="flat" style="padding:14px;font-weight:700'+(g==='flat'?';background:#1b5fa8;color:#fff':'')+'">Flat rate<br><span style="font-weight:400;font-size:12px">services + travel</span></button><button data-pbjt="tm" style="padding:14px;font-weight:700'+(g==='tm'?';background:#1b5fa8;color:#fff':'')+'">Time &amp; material<br><span style="font-weight:400;font-size:12px">hours + material</span></button></div>'+(g?'<div class="muted" style="font-size:12px;margin-top:4px">Highlighted = what this job looks like now.</div>':'')+'</div>'}
+ return '<div class="calTop" style="margin-bottom:8px"><button data-pbjt="flat" class="'+(t==='flat'?'on':'')+'">Flat rate</button><button data-pbjt="tm" class="'+(t==='tm'?'on':'')+'">Time &amp; material</button></div>'}
+function pbTMCard(j){const lg=pbLogged(j),lb=pbLabHrs(j),g=pbLabGap(j);const other=j.lines.filter(L=>!pbIsLab(L.n));
+ let h='<div class="secCard"><h4>Time &amp; material</h4><div style="font-size:15px">Logged in QuickBooks <b>'+lg+' h</b> · on the bill as Labour <b>'+lb+' h</b></div>';
+ if(g>0.01)h+='<button id="pbLabAdd" style="width:100%;margin-top:8px;padding:12px;font-weight:700;background:#1b7f3b;color:#fff">Add '+g+' h of Labour to the bill</button>';
+ else if(g<-0.01)h+='<div style="color:#e07a00;margin-top:6px">Labour on the bill is '+(-g)+' h more than QuickBooks shows.</div>';
+ else h+='<div class="muted" style="margin-top:6px">✓ All logged hours are on the bill.</div>';
+ const d=pbDaysRow(j);const dp=d&&pbPend(j.tab,d.row,j.sc+3);const dv=dp?dp.v:(d&&d.v);if(d&&dv!==0&&dv!=='0')h+='<div style="color:#e07a00;margin-top:6px">Travel is still being charged — tap Time &amp; material above again to turn it off.</div>';
+ if(other.length)h+='<div class="muted" style="font-size:12px;margin-top:6px">Also on this job at a set price: '+other.map(L=>esc(L.n)).join(', ')+'.</div>';
+ return h+'<div class="muted" style="font-size:12px;margin-top:6px">Drive time is in your logged hours, so no travel line. Parts you add bill as material with your markup. New Labour lines use this job\'s labour rate.</div></div>'}
+function pbWire3(v){const j=pbCurJob();if(!j)return;
+ v.querySelectorAll('[data-pbjt]').forEach(b=>b.onclick=()=>{const t=b.dataset.pbjt;if(t===pbJT(j)&&t!=='tm')return;pbSetType(j,t)});
+ const la=v.querySelector('#pbLabAdd');if(la)la.onclick=()=>{const g=pbLabGap(j);if(g>0.01){pbQ({op:'addsvc',s:j.tab,name:'Labour',qty:g,lab:j.tab+': add '+g+' h of Labour'});secRender()}}}
 
 function secScan(){const I=SEC.wb.inv;if(!I)return '<div class="secCard"><div class="muted">Tap Refresh to read your Inventory tab.</div></div>';
  const md=SCAN_MODES[SCAN.mode];const n=x=>Math.round(x*100)/100;let h=invSendBar();
@@ -2421,7 +2452,7 @@ const SHEET_HOOK='https://script.google.com/macros/s/AKfycbwENaBUQEdSzxdVafMN_-4
 function markAction(m){if(!m)return null;if(m.ordered)return m.ordered==='Backordered'?'backordered':'ordered';if(m.cleared)return 'clear';const s=m.src||'';if(!s)return null;if(/customer/i.test(s))return 'customer';if(/truck/i.test(s))return 'truck';if(/shop/i.test(s))return 'shop';return 'bought'}
 function markPending(j){const out=[];(j.mats||[]).forEach(x=>{const k=markKey(j,x);const m=MARKS[k];if(!m||!(m.at>(m.sent||0)))return;const a=markAction(m);if(!a)return;out.push({key:k,d:{t:j.tab,k:x.k,n:x.name,s:x.svc||'',a,src:/^(customer|truck|shop|clear)$/.test(a)?undefined:(m.src||undefined)}})});return out}
 function markKey(j,x){return [j.tab,x.k,x.svc||'',x.name].join('|')}
-function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),sc:JSON.parse(JSON.stringify(LEARN)),scq:JSON.parse(JSON.stringify(SCQ)),at:Date.now()})}catch(e){}}}
+function markSave(){try{localStorage.setItem('fpmarks',JSON.stringify(MARKS));localStorage.setItem('fprestock',JSON.stringify(RESTOCK));localStorage.setItem('fprshist',JSON.stringify(RSHIST))}catch(e){}if(db){try{db.doc('pricing/bought').set({m:JSON.parse(JSON.stringify(MARKS)),r:JSON.parse(JSON.stringify(RESTOCK)),h:JSON.parse(JSON.stringify(RSHIST)),iq:JSON.parse(JSON.stringify(INVQ)),sc:JSON.parse(JSON.stringify(LEARN)),scq:JSON.parse(JSON.stringify(SCQ)),jt:JSON.parse(JSON.stringify(JOBTYPE)),at:Date.now()})}catch(e){}}}
 function markOrd(j,x){const m=MARKS[markKey(j,x)];return m&&m.ordered?(m.ordered===1?'Ordered':m.ordered):''}
 function markPri(j,x){const m=MARKS[markKey(j,x)];return !!(m&&m.pri)}
 function markOf(j,x){const m=MARKS[markKey(j,x)];const sh=x.sold||(x.qty>0&&x.slip>=x.qty);if(m&&m.ordered&&!sh)return null;if(m&&!m.ordered&&m.src)return m;if(m&&!m.ordered&&m.cleared)return null;if(sh)return {src:x.from||'Bought',sheet:1};return null}
