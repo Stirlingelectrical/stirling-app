@@ -3167,7 +3167,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220180826';
+var APP_BUILD='20261220181005';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -3515,6 +3515,20 @@ function homeRender(){const h=$('home');if(!h)return;let cal='',todo='',morn='',
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>secShow(b.dataset.s));$('secRef').onclick=()=>secLoad(true);
  const hm=document.createElement('div');hm.id='home';$('app').appendChild(hm);secShow('home')})();
 try{bbarInit();bbarSync();crewApply()}catch(e){console.log('bbar',e)}
+/* ---------- Pick up where you left off (like a normal app): screen, job, search, scroll, unsaved receipt — within 30 min ---------- */
+var UIKEEP_MIN=30;
+function uiSnap(){try{const st={at:Date.now(),cur:SEC.cur,hubPo:SEC.hubPo||'',hubTab:SEC.hubTab||'',jobTab:SEC.jobTab||'',jobPo:SEC.jobPo||'',stage:SEC.stage||'',custOpen:SEC.custOpen||'',custQ:SEC.custQ||'',jobsQ:SEC.jobsQ||'',calSel:SEC.calSel||'',y:window.scrollY||0};localStorage.setItem('fpui',JSON.stringify(st));if(RIF&&document.getElementById('riDlg')){try{localStorage.setItem('fpridraft',JSON.stringify(Object.assign({at:Date.now()},RIF)))}catch(e){try{const r=Object.assign({at:Date.now()},RIF);delete r.more;localStorage.setItem('fpridraft',JSON.stringify(r))}catch(e2){}}}}catch(e){}}
+function uiRestore(){let st=null;try{st=JSON.parse(localStorage.getItem('fpui')||'null')}catch(e){}const fresh=st&&Date.now()-st.at<UIKEEP_MIN*60e3;
+ if(fresh&&st.cur&&st.cur!=='home'){['hubPo','hubTab','jobTab','jobPo','stage','custOpen','custQ','jobsQ','calSel'].forEach(k=>{if(st[k])SEC[k]=st[k]});try{secShow(st.cur)}catch(e){}const y=st.y||0;if(y){[300,1200,3000].forEach(t=>setTimeout(()=>{if(Math.abs((window.scrollY||0)-y)>40&&document.body.scrollHeight>y)window.scrollTo(0,y)},t))}}
+ let rd=null;try{rd=JSON.parse(localStorage.getItem('fpridraft')||'null')}catch(e){}if(rd&&Date.now()-rd.at<UIKEEP_MIN*60e3&&rd.img){delete rd.at;RIF=rd;setTimeout(()=>{try{riDlg()}catch(e){}},500)}else{try{localStorage.removeItem('fpridraft')}catch(e){}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)uiSnap()});window.addEventListener('pagehide',uiSnap);let _uiT=0;window.addEventListener('scroll',()=>{clearTimeout(_uiT);_uiT=setTimeout(uiSnap,600)},{passive:true});
+(function(){const o=secShow;secShow=function(k){o(k);setTimeout(uiSnap,50);try{if(k!=='home'&&!(history.state&&history.state.s===k))history.pushState({s:k},'')}catch(e){}}})();
+/* Back button: go back a screen (close a pop-up first) instead of closing the app */
+window.addEventListener('popstate',()=>{const ov=[...document.querySelectorAll('body > div')].filter(d=>/position:\s*fixed/.test(d.getAttribute('style')||'')&&/inset:\s*0/.test(d.getAttribute('style')||'')&&d.id!=='appUpd');if(ov.length){ov[ov.length-1].remove();if(ov[ov.length-1].id==='riDlg')RIF=null;try{history.pushState({s:SEC.cur},'')}catch(e){}return}
+ if(SEC.cur==='jobs'&&SEC.hubPo){SEC.hubPo='';secRender();return}if(SEC.cur!=='home'){secShow('home');return}});
+(function(){const c=()=>{try{localStorage.removeItem('fpridraft')}catch(e){}};const o=riDlg;riDlg=function(){o();setTimeout(uiSnap,50);const d=document.getElementById('riDlg');if(!d)return;const x=d.querySelector('#riX');if(x)x.addEventListener('click',c);const sv=d.querySelector('#riSave');if(sv)sv.addEventListener('click',()=>setTimeout(()=>{if(!document.getElementById('riDlg'))c()},4000))}})();
+
+try{uiRestore()}catch(e){console.log('ui',e)}
 
 
 (function accInit(){const side=document.getElementById('side');if(!side)return;let st={};try{st=JSON.parse(localStorage.getItem('fpAcc')||'{}')}catch(e){}
