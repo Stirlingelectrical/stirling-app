@@ -2562,16 +2562,20 @@ function scLoad(file){return new Promise((res,rej)=>{const fr=new FileReader();f
 function scCanvas(im,max){const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 function scAuto(src){const s=scCanvas(src,360),W=s.width,H=s.height,d=s.getContext('2d').getImageData(0,0,W,H).data;const g=new Uint8Array(W*H);const hist=new Array(256).fill(0);
  for(let i=0;i<W*H;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);let v=(r*0.3+gg*0.59+b*0.11);v=v-(mx-mn)*0.6;v=Math.max(0,Math.min(255,v|0));g[i]=v;hist[v]++}
+ const N0=W*H;const cands=[g];{/* flashlight / uneven light: divide by a wide blur so the light falloff and glare don't fool the edge finder */const R=Math.max(4,Math.round(Math.max(W,H)/5));const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+rs}}const g2=new Uint8Array(N0);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0));g2[y*W+x]=Math.max(0,Math.min(255,g[y*W+x]*128/(m+8)))}cands.push(g2)}
+ let bestQ=null,bestS=-1;for(const gg of cands){try{const r=scAutoG(gg,W,H,src);if(r&&r.score>bestS){bestS=r.score;bestQ=r.q}}catch(e){}}
+ if(bestQ)return bestQ;return [[.06,.06],[.94,.06],[.94,.94],[.06,.94]].map(p=>[p[0]*src.width,p[1]*src.height])}
+function scAutoG(g,W,H,src){const hist=new Array(256).fill(0);for(let i=0;i<W*H;i++)hist[g[i]]++;
  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,best=0,th=128;const N=W*H;for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=N-wb;if(!wf)break;sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf;const v=wb*wf*(mb-mf)*(mb-mf);if(v>best){best=v;th=t}}
  const lab=new Int32Array(W*H).fill(-1);let bestN=0,bestId=-1;const stack=[];let id=0;
  for(let i=0;i<N;i++){if(g[i]<=th||lab[i]>=0)continue;let n=0;stack.push(i);lab[i]=id;while(stack.length){const p=stack.pop();n++;const x=p%W,y=(p/W)|0;const nb=[x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1];for(const q of nb){if(q>=0&&lab[q]<0&&g[q]>th){lab[q]=id;stack.push(q)}}}if(n>bestN){bestN=n;bestId=id}id++}
  const fx=src.width/W,fy=src.height/H;
- if(bestN<N*0.08)return [[.06,.06],[.94,.06],[.94,.94],[.06,.94]].map(p=>[p[0]*src.width,p[1]*src.height]);
- try{const ql=scLines(lab,W,H,bestId);if(ql)return ql.map(p=>[p[0]*fx,p[1]*fy])}catch(e){}
- try{const qf=scQuadFit(lab,W,H,bestId);if(qf)return qf.map(p=>[p[0]*fx,p[1]*fy])}catch(e){}
+ if(bestN<N*0.08)return null;const scoreQ=(q)=>{let a=0;for(let i=0;i<4;i++){const p=q[i],r=q[(i+1)%4];a+=p[0]*r[1]-r[0]*p[1]}a=Math.abs(a)/2;const fr=a/(W*H);if(fr<0.1||fr>0.995)return 0;const fill=Math.min(1,bestN/Math.max(1,a));return fill*(0.5+0.5*Math.min(1,fr/0.3))};
+ try{const ql=scLines(lab,W,H,bestId);if(ql)return {q:ql.map(p=>[p[0]*fx,p[1]*fy]),score:scoreQ(ql)*1.05}}catch(e){}
+ try{const qf=scQuadFit(lab,W,H,bestId);if(qf)return {q:qf.map(p=>[p[0]*fx,p[1]*fy]),score:scoreQ(qf)}}catch(e){}
  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
  for(let i=0;i<N;i++){if(lab[i]!==bestId)continue;const x=i%W,y=(i/W)|0;if(x+y<tl[2])tl=[x,y,x+y];if(x+y>br[2])br=[x,y,x+y];if(x-y>tr[2])tr=[x,y,x-y];if(x-y<bl[2])bl=[x,y,x-y]}
- return [tl,tr,br,bl].map(p=>[(p[0]+.5)*fx,(p[1]+.5)*fy])}
+ const qq=[tl,tr,br,bl].map(p=>[p[0]+.5,p[1]+.5]);return {q:qq.map(p=>[p[0]*fx,p[1]*fy]),score:scoreQ(qq)*0.9}}
 function scLines(lab,W,H,id){/* outer edge points → 4 strongest straight lines (RANSAC) → corners where the lines meet */
  const P=[];for(let y=0;y<H;y++){let a=-1,b=-1;for(let x=0;x<W;x++)if(lab[y*W+x]===id){if(a<0)a=x;b=x}if(a>=0){P.push([a,y]);if(b!==a)P.push([b,y])}}
  for(let x=0;x<W;x++){let a=-1,b=-1;for(let y=0;y<H;y++)if(lab[y*W+x]===id){if(a<0)a=y;b=y}if(a>=0){P.push([x,a]);if(b!==a)P.push([x,b])}}
@@ -3232,7 +3236,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220182849';
+var APP_BUILD='20261220183039';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
