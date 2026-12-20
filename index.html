@@ -3186,7 +3186,7 @@ APPF.ps=['fppstat',()=>PSTAT,v=>{PSTAT=v||{}}];
 APPF.et=['fpetag',()=>ETAG,v=>{ETAG=v||{}}];
 APPF.ld=['fpleadcfg',()=>LEADCFG,v=>{LEADCFG=v||{}}];
 APPF.ts=['fptsplit',()=>TSPLIT,v=>{TSPLIT=v||{}}];
-APPF.sg=['fpsvcgoal',()=>SVCGOAL,v=>{SVCGOAL=+v||95}];
+APPF.sg=['fpsvcgoal',()=>SVCGOAL,v=>{SVCGOAL=+v||115}];
 APPF.tw=['fptsw',()=>TSW,v=>{TSW=v||[]}];
 APPF.rl=['fprilearn',()=>RILEARN,v=>{RILEARN=v||{}}];
 APPF.rp=['fpripaid',()=>RIPAID,v=>{RIPAID=v||{}}];
@@ -3266,7 +3266,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220190258';
+var APP_BUILD='20261220190711';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -3608,7 +3608,7 @@ function tsWire(v,po){const go=v.querySelector('[data-tsgo]');if(go){const ne=v.
   c.querySelectorAll('[data-tpe]').forEach(s=>s.onchange=()=>{const P=read();TSPLIT[id]=P;tsSave();secRender()})})}
 function tsHoursBy(po,j){/* {est:{h, svc:{name:h}}} using saved splits, else suggestions */const out={};tsFor(po).forEach(e=>{const P=TSPLIT[e.id]||tsSuggest(e,j).parts;P.forEach(p=>{const k=p.est||'';const o=out[k]||(out[k]={h:0,svc:{}});o.h+=p.h;if(p.svc)o.svc[p.svc]=(o.svc[p.svc]||0)+p.h})});return out}
 /* ---------- Service check: each flat-rate service across jobs vs your $/hour goal ---------- */
-var SVCGOAL=95;try{SVCGOAL=+localStorage.getItem('fpsvcgoal')||95}catch(e){}
+var SVCGOAL=115;try{SVCGOAL=+localStorage.getItem('fpsvcgoal')||115;if(!localStorage.getItem('fpsg115')){localStorage.setItem('fpsg115','1');SVCGOAL=115;localStorage.setItem('fpsvcgoal','115')}}catch(e){}
 function svcGoal(v){v=+v;if(!(v>0))return;SVCGOAL=v;try{localStorage.setItem('fpsvcgoal',String(v))}catch(e){}try{markSave()}catch(e){}secRender()}
 function svcKey(n){return String(n||'').replace(/\s*\(job\s*\d+\)\s*$/i,'').trim()}
 function svcStats(){const J=(SEC.wb&&SEC.wb.pb&&SEC.wb.pb.jobs)||{};const R=(typeof riRows==='function'?riRows():[]).filter(x=>x.draft&&!/waiting|needs a look/i.test(x.st||''));const S={};
@@ -3628,7 +3628,7 @@ function jobCostHtml(po,j){try{const R=(typeof riRows==='function'?riRows():[]).
  const G=j?pbEstGroups(j):[];let qbTot=0;try{qbTot=srFor(j).reduce((a,x)=>a+x.amt,0)}catch(e){}
  
  const by={};L.forEach(l=>{const k=l.est||'';(by[k]=by[k]||{tot:0,svc:{}}).tot+=l.amt;if(l.svc)by[k].svc[l.svc]=(by[k].svc[l.svc]||0)+l.amt});
- const HB=tsHoursBy(po,j);const rate=95;const ests=[...new Set(G.map(g=>g.e).filter(Boolean).concat(Object.keys(by).filter(Boolean)).concat(Object.keys(HB).filter(Boolean)))];
+ const HB=tsHoursBy(po,j);const rate=SVCGOAL;const ests=[...new Set(G.map(g=>g.e).filter(Boolean).concat(Object.keys(by).filter(Boolean)).concat(Object.keys(HB).filter(Boolean)))];
  let h='<div class="secCard"><h4>💰 Cost by estimate</h4><div class="muted" style="font-size:12px;margin-bottom:6px">Price from the price book · material from tagged receipts · hours from QuickBooks Time (split below) · Left = price − material − hours × $'+rate+'.</div>';
  ests.forEach(e=>{const g=G.find(x=>x.e===e);const b=by[e]||{tot:0,svc:{}};const price=g?g.tot:0;
   const hb=HB[e]||{h:0,svc:{}};const left=price-b.tot-hb.h*rate;h+='<div style="border-top:1px solid #eee;padding:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap"><b style="flex:1">Estimate '+esc(e)+'</b><span>Price <b>'+pbM(price)+'</b></span><span>Material <b style="color:'+(price&&b.tot>price?'#b00020':'inherit')+'">'+pbM(b.tot)+'</b></span><span>Hours <b>'+(Math.round(hb.h*100)/100)+'</b></span>'+(price?'<span>Left <b style="color:'+(left<0?'#b00020':'#1b7f3b')+'">'+pbM(left)+'</b></span>':'')+'</div>';
