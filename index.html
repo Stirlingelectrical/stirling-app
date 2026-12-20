@@ -2871,7 +2871,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220034034';
+var APP_BUILD='20261220034146';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
@@ -3165,4 +3165,16 @@ function homeRender(){const h=$('home');if(!h)return;let cal='',todo='',morn='',
 </body>
 </html>
 
+
+<script>
+/* pull down to refresh: gets the newest version */
+(function(){let y0=null,pull=0,ind=null;const blocked=t=>!!(t.closest&&t.closest('svg,canvas,.dlg,#markPop,.calMini,input,textarea,select,[data-nopull]'));
+ const scrolled=t=>{if((window.scrollY||document.documentElement.scrollTop)>0)return true;for(let e=t;e&&e!==document.body;e=e.parentElement){if(e.scrollTop>0)return true}return false};
+ const show=p=>{if(!ind){ind=document.createElement('div');ind.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#1b5fa8;color:#fff;padding:8px 16px;border-radius:0 0 12px 12px;font-weight:700;font-size:15px;transition:opacity .2s';document.body.appendChild(ind)}ind.style.opacity=Math.min(1,p/60);ind.textContent=p>=110?'↻ Let go to refresh':'↓ Pull to refresh'};
+ const hide=()=>{if(ind){ind.remove();ind=null}};
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||scrolled(e.target)){y0=null;return}y0=e.touches[0].clientY;pull=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull>20)show(pull);else hide()},{passive:true});
+ document.addEventListener('touchend',()=>{if(y0!=null&&pull>=110){if(ind)ind.textContent='↻ Getting the newest version…';const u=location.pathname+'?v='+Date.now()+location.hash;setTimeout(()=>location.replace(u),150)}else hide();y0=null;pull=0},{passive:true});
+})();
+</script>
 </body></html>
