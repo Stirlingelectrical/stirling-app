@@ -2718,6 +2718,17 @@ function pbSvcHoursCard(j){if(pbJT(j)==='tm')return '';const L=(j.lines||[]).fil
 function pbQbEstCard(j){const N=pbNums(j);const n=N.n;const L=(n.L||[]).filter(l=>!l.gone&&l.q*l.p>0);if(!L.length)return '';const lines=L.map(l=>[l.n,Math.round(l.q*l.p*100)/100]);if(n.travel>0)lines.push(['Travel',Math.round(n.travel*100)/100]);if(n.untag>0)lines.push(['Material',Math.round(n.untag*100)/100]);
  const txt=lines.map(x=>x[0]+'\t'+x[1].toFixed(2)).join('\n');const tot=lines.reduce((a,x)=>a+x[1],0);
  return '<details class="secCard"><summary style="cursor:pointer;font-weight:700">🧾 QuickBooks estimate lines</summary><div class="muted" style="font-size:12px;margin:4px 0">Amounts only, the way you send them. Tap Copy, or ask Claude “make the QuickBooks estimate for '+esc(j.tab)+'” and it makes a draft you send yourself.</div>'+lines.map(x=>'<div style="display:flex;padding:3px 0;font-size:14px"><span style="flex:1">'+esc(x[0])+'</span><b>'+pbM(x[1])+'</b></div>').join('')+'<div style="display:flex;border-top:2px solid #333;padding-top:4px;margin-top:4px"><span style="flex:1">Before tax</span><b>'+pbM(tot)+'</b></div><button data-qbcopy="'+esc(txt)+'" style="width:100%;margin-top:8px;padding:10px">📋 Copy lines</button></details>'}
+/* ---------- Checks: Rexel slips vs QuickBooks Rexel bills, per job ---------- */
+function isoOf(s){s=String(s||'').trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const d=new Date(s);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function rrCheck(j){const po=(j.tab.match(/^(\d+|E\d+)/i)||[''])[0];if(!po)return null;const P=po.toUpperCase();
+ const slips={};((SEC.wb&&SEC.wb.rr)||[]).filter(x=>{const p=String(x.po).replace(/\.0+$/,'').toUpperCase();return p===P||p==='E'+P}).forEach(x=>{const d=x.d||'?';(slips[d]=slips[d]||{d,amt:0,n:0});slips[d].amt+=(+x.tot||0);slips[d].n++});
+ const qb=srFor(j).filter(x=>/rexel/i.test(x.sup)).map(x=>({d:isoOf(x.d),amt:x.amt,id:x.id,used:0}));
+ const days=(a,b)=>Math.abs((new Date(a)-new Date(b))/864e5);const out=[];
+ Object.values(slips).sort((a,b)=>a.d<b.d?-1:1).forEach(s=>{const c=qb.filter(q=>!q.used&&q.d&&s.d!=='?'&&days(q.d,s.d)<=4);let best=null;c.forEach(q=>{if(!best||Math.abs(q.amt-s.amt)<Math.abs(best.amt-s.amt))best=q});
+  if(best){best.used=1;const diff=Math.round((best.amt-s.amt)*100)/100;out.push({d:s.d,slip:s.amt,qb:best.amt,ok:Math.abs(diff)<=Math.max(1,s.amt*0.01),diff})}else out.push({d:s.d,slip:s.amt,qb:null,ok:false,miss:'qb'})});
+ qb.filter(q=>!q.used).forEach(q=>out.push({d:q.d,slip:null,qb:q.amt,ok:false,miss:'slip'}));return out}
+function rrCheckHtml(j){const C=rrCheck(j);if(!C||!C.length)return '';const bad=C.filter(x=>!x.ok);
+ return '<div style="margin:6px 0 8px;padding:8px;border-radius:8px;background:'+(bad.length?'#fff1f1':'#eef8f0')+'"><b>'+(bad.length?'⚠ '+bad.length+' slip'+(bad.length>1?'s':'')+' don\'t match QuickBooks':'✓ Slips match your QuickBooks Rexel bills')+'</b>'+(bad.length?bad.map(x=>'<div style="font-size:13px;margin-top:3px">'+esc(x.d)+': '+(x.miss==='qb'?'slip '+pbM(x.slip)+' — no Rexel bill in QuickBooks for this job':x.miss==='slip'?'QuickBooks bill '+pbM(x.qb)+' — no slip with this PO':'slip '+pbM(x.slip)+' vs QuickBooks '+pbM(x.qb)+' ('+(x.diff>0?'+':'')+pbM(x.diff)+')')+'</div>').join(''):'')+'<div class="muted" style="font-size:11px;margin-top:3px">Matched by date (within 4 days) and amount before tax. QuickBooks side = receipts tagged to this job.</div></div>'}
 
 /* ---------- QuickBooks hours + payments straight into the app (docs qb/time and qb/pay) ---------- */
 var QBD={time:null,pay:null,tAt:0,pAt:0};try{const c=JSON.parse(localStorage.getItem('fpqb')||'null');if(c)QBD=c}catch(e){}
@@ -2798,7 +2809,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220032609';
+var APP_BUILD='20261220032700';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
@@ -2818,7 +2829,7 @@ setInterval(()=>{try{const h=document.getElementById('home');if(h&&!document.get
 /* ---------- Rexel slips on each job (from the Rexel Received tab, matched by PO) ---------- */
 function rrCard(j){const po=(j.tab.match(/^(\d+|E\d+)/i)||[''])[0];if(!po)return '';const L=((SEC.wb&&SEC.wb.rr)||[]).filter(x=>String(x.po).replace(/\.0+$/,'').toUpperCase()===po.toUpperCase()||String(x.po).toUpperCase()==='E'+po.toUpperCase());
  const G={};L.forEach(x=>{const k=(x.d||'?')+'|'+(x.sup||'Rexel');(G[k]=G[k]||[]).push(x)});const keys=Object.keys(G).sort().reverse();const tot=L.reduce((a,x)=>a+(+x.tot||0),0);
- return '<div class="secCard"><h4>Rexel slips ('+keys.length+')</h4>'+(keys.length?keys.map(k=>{const [d,sup]=k.split('|');const it=G[k];const t=it.reduce((a,x)=>a+(+x.tot||0),0);const ret=it.some(x=>(+x.q||0)<0);
+ return '<div class="secCard"><h4>Rexel slips ('+keys.length+')</h4>'+rrCheckHtml(j)+(keys.length?keys.map(k=>{const [d,sup]=k.split('|');const it=G[k];const t=it.reduce((a,x)=>a+(+x.tot||0),0);const ret=it.some(x=>(+x.q||0)<0);
   return '<details style="border-bottom:1px solid #eee;padding:6px 0"><summary style="display:flex;gap:8px;font-size:14px;cursor:pointer"><span class="muted" style="width:86px">'+esc(d)+'</span><span style="flex:1">'+esc(sup.split(/\s/)[0]||'Rexel')+' · '+it.length+' line'+(it.length>1?'s':'')+(ret?' <span style="color:#b00020">(return)</span>':'')+'</span><b>'+pbM(t)+'</b></summary>'+it.map(x=>'<div style="font-size:13px;padding:2px 0 2px 10px">'+esc(x.n)+' × '+(+x.q||0)+(x.tot?' · '+pbM(x.tot):'')+'</div>').join('')+'</details>'}).join('')+'<div style="display:flex;padding-top:6px;font-size:15px"><span style="flex:1">Total on slips</span><b>'+pbM(tot)+'</b></div>':'<div class="muted">No Rexel slips with PO '+esc(po)+' yet.</div>')
   +'<div class="muted" style="font-size:12px;margin-top:4px">From your Rexel Received tab, matched by PO '+esc(po)+'.</div></div>'}
 
