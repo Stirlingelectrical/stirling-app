@@ -2567,9 +2567,23 @@ function scAuto(src){const s=scCanvas(src,220),W=s.width,H=s.height,d=s.getConte
  for(let i=0;i<N;i++){if(g[i]<=th||lab[i]>=0)continue;let n=0;stack.push(i);lab[i]=id;while(stack.length){const p=stack.pop();n++;const x=p%W,y=(p/W)|0;const nb=[x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1];for(const q of nb){if(q>=0&&lab[q]<0&&g[q]>th){lab[q]=id;stack.push(q)}}}if(n>bestN){bestN=n;bestId=id}id++}
  const fx=src.width/W,fy=src.height/H;
  if(bestN<N*0.08)return [[.06,.06],[.94,.06],[.94,.94],[.06,.94]].map(p=>[p[0]*src.width,p[1]*src.height]);
+ try{const qf=scQuadFit(lab,W,H,bestId);if(qf)return qf.map(p=>[p[0]*fx,p[1]*fy])}catch(e){}
  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
  for(let i=0;i<N;i++){if(lab[i]!==bestId)continue;const x=i%W,y=(i/W)|0;if(x+y<tl[2])tl=[x,y,x+y];if(x+y>br[2])br=[x,y,x+y];if(x-y>tr[2])tr=[x,y,x-y];if(x-y<bl[2])bl=[x,y,x-y]}
  return [tl,tr,br,bl].map(p=>[(p[0]+.5)*fx,(p[1]+.5)*fy])}
+function scQuadFit(lab,W,H,id){/* boundary → hull → biggest 4-corner shape → straight-edge fit, so a folded/cut corner is extended back to a square corner */
+ const B=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(lab[i]!==id)continue;if(x===0||y===0||x===W-1||y===H-1||lab[i-1]!==id||lab[i+1]!==id||lab[i-W]!==id||lab[i+W]!==id)B.push([x+.5,y+.5])}
+ if(B.length<12)return null;const P=B.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ let hull=lo.slice(0,-1).concat(up.slice(0,-1));if(hull.length<4)return null;if(hull.length>48){const s=hull.length/48;hull=Array.from({length:48},(_,k)=>hull[Math.floor(k*s)])}
+ const n=hull.length,ar=(q)=>{let a=0;for(let i=0;i<4;i++){const p=q[i],r=q[(i+1)%4];a+=p[0]*r[1]-r[0]*p[1]}return Math.abs(a)/2};let best=null,bA=0;
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++){const q=[hull[a],hull[b],hull[c],hull[d]];const A=ar(q);if(A>bA){bA=A;best=q}}
+ if(!best)return null;const diag=Math.hypot(W,H),tol=diag*0.025;const lines=[];
+ for(let i=0;i<4;i++){const p=best[i],r=best[(i+1)%4];const dx=r[0]-p[0],dy=r[1]-p[1],L=Math.hypot(dx,dy);if(L<1){lines.push(null);continue}const ux=dx/L,uy=dy/L;const pts=[];
+  for(const b of B){const t=((b[0]-p[0])*ux+(b[1]-p[1])*uy)/L;if(t<0.15||t>0.85)continue;const dd=Math.abs((b[0]-p[0])*uy-(b[1]-p[1])*ux);if(dd<tol)pts.push(b)}
+  if(pts.length<5){lines.push([p,[ux,uy]]);continue}let mx=0,my=0;pts.forEach(q=>{mx+=q[0];my+=q[1]});mx/=pts.length;my/=pts.length;let sxx=0,syy=0,sxy=0;pts.forEach(q=>{const a=q[0]-mx,b=q[1]-my;sxx+=a*a;syy+=b*b;sxy+=a*b});const th=0.5*Math.atan2(2*sxy,sxx-syy);lines.push([[mx,my],[Math.cos(th),Math.sin(th)]])}
+ const out=[];for(let i=0;i<4;i++){const L1=lines[(i+3)%4],L2=lines[i];let c=best[i];if(L1&&L2){const [p1,d1]=L1,[p2,d2]=L2;const den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)>0.15){const t=((p2[0]-p1[0])*d2[1]-(p2[1]-p1[1])*d2[0])/den;const X=[p1[0]+t*d1[0],p1[1]+t*d1[1]];if(Math.hypot(X[0]-c[0],X[1]-c[1])<diag*0.2)c=X}}out.push([Math.max(0,Math.min(W,c[0])),Math.max(0,Math.min(H,c[1]))])}
+ const cx=out.reduce((s,p)=>s+p[0],0)/4,cy=out.reduce((s,p)=>s+p[1],0)/4;out.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));let k=0;out.forEach((p,i)=>{if(p[0]+p[1]<out[k][0]+out[k][1])k=i});return out.slice(k).concat(out.slice(0,k))}
 function scHomog(src,dst){/* maps dst -> src */const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
  const n=8;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
  return B.map((b,i)=>b/A[i][i])}
@@ -3131,7 +3145,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220180033';
+var APP_BUILD='20261220180325';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
