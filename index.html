@@ -2723,7 +2723,7 @@ function riCam(){return new Promise(async(res)=>{if(!(navigator.mediaDevices&&na
  d.querySelector('[data-c="x"]').onclick=()=>done({cancel:true});d.querySelector('[data-c="app"]').onclick=()=>done(null);
  d.querySelector('[data-c="torch"]').onclick=async()=>{try{torch=!torch;await tr.applyConstraints({advanced:[{torch}]})}catch(e){alert('No light on this camera.')}};
  d.querySelector('[data-c="snap"]').onclick=async()=>{const b=d.querySelector('[data-c="snap"]');b.disabled=true;b.style.opacity=.5;let blob=null;
-  try{if(window.ImageCapture){const ic=new ImageCapture(tr);let opt={};try{const cap=await ic.getPhotoCapabilities();if(cap&&cap.imageWidth&&cap.imageWidth.max)opt={imageWidth:cap.imageWidth.max,imageHeight:cap.imageHeight.max}}catch(e){}blob=await ic.takePhoto(opt)}}catch(e){blob=null}
+  try{if(window.ImageCapture&&!torch){const ic=new ImageCapture(tr);let opt={};try{const cap=await ic.getPhotoCapabilities();if(cap&&cap.imageWidth&&cap.imageWidth.max)opt={imageWidth:cap.imageWidth.max,imageHeight:cap.imageHeight.max}}catch(e){}try{opt.fillLightMode='off'}catch(e){}blob=await ic.takePhoto(opt)}}catch(e){blob=null}
   if(!blob){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92))}
   done(blob?{file:blob}:null)}})}
 function riPick(retake){riCam().then(r=>{if(r&&r.cancel)return;if(r&&r.file){riGot(r.file,retake);return}riPickApp(retake)})}
@@ -3236,7 +3236,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220183144';
+var APP_BUILD='20261220183253';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
