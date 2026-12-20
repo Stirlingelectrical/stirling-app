@@ -2547,7 +2547,7 @@ function todoProjects(){const T=SEC.wb.todoT||[],R=SEC.wb.todoR||[];const S=x=>S
 function jobLabel(p){return /^\d+$/.test(p.po)?p.po+' · '+p.name:p.name}
 function jobTabFor(po){const J=(SEC.wb.pb&&SEC.wb.pb.jobs)||{};return Object.keys(J).find(t=>t.split(' ')[0]===String(po))||null}
 const TD_JOB=['Ready','Ongoing','Payment','Complete'],TD_MAT=['To order','Orderd','Recived','Pending','Send Payment','Complete'];
-function secTodo2(){const P=todoProjects();const f=SEC.tdF||'open';const t0=secToday();
+function secTodo2Old(){const P=todoProjects();const f=SEC.tdF||'open';const t0=secToday();
  const L=P.filter(p=>f==='all'?true:f==='open'?!/complete/i.test(p.job):f==='ready'?/^ready$/i.test(p.job):f==='ongoing'?/ongoing|payment/i.test(p.job):/complete/i.test(p.job)).sort((a,b)=>(a.d==null?9e9:a.d)-(b.d==null?9e9:b.d)||(+b.po||0)-(+a.po||0));
  const sumH=L.reduce((s,x)=>s+(+x.hrs||0),0);const btn=(k,l)=>'<button data-tdf="'+k+'" class="'+(f===k?'on':'')+'">'+l+'</button>';
  let h=pbSyncBar()+'<div class="calTop">'+btn('open','Open')+btn('ready','Ready')+btn('ongoing','Ongoing / payment')+btn('done','Complete')+'</div>';
@@ -2563,11 +2563,11 @@ function secTodo2(){const P=todoProjects();const f=SEC.tdF||'open';const t0=secT
  h+='<div class="secCard"><h4>＋ New job</h4><input id="tdNn" placeholder="Customer / job name" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin-bottom:6px"><input id="tdNd" placeholder="What it is" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin-bottom:6px"><div style="display:flex;gap:6px"><input id="tdNh" type="number" step="0.5" inputmode="decimal" placeholder="Est hours" style="flex:1;padding:12px;font-size:16px"><button id="tdNadd" style="padding:12px 18px;font-weight:700">Add</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="tdNpb" checked style="width:20px;height:20px">Also make its price book</label><div class="muted" style="font-size:12px;margin-top:4px">Gets the next PO number on your TO DO tab.</div></div>';
  h+=npCard();
  return h}
-function todoWire2(v){v.querySelectorAll('[data-tdf]').forEach(b=>b.onclick=()=>{SEC.tdF=b.dataset.tdf;secRender()});
+function todoWire2(v){v.querySelectorAll('[data-tdf]').forEach(b=>b.onclick=()=>{SEC.tdF=b.dataset.tdf;secRender()});const tq=v.querySelector('#tdQ');if(tq)tq.oninput=()=>{SEC.tdQ=tq.value;clearTimeout(tq._t);tq._t=setTimeout(()=>{secRender();const n=$('secBody').querySelector('#tdQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350)};v.querySelectorAll('[data-tdst]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const [po,k]=b.dataset.tdst.split('|');tdSetStage(po,k)});
  v.querySelectorAll('[data-tdo]').forEach(el=>el.onclick=()=>{SEC.tdOpen=SEC.tdOpen===el.dataset.tdo?'':el.dataset.tdo;secRender()});
  const P=()=>todoProjects();const byRow=r=>P().find(p=>String(p.row)===String(r));
  v.querySelectorAll('[data-tdsave]').forEach(b=>b.onclick=()=>{const p=byRow(b.dataset.tdsave);if(!p)return;const put=(c,nv,old,lab,num)=>{if(nv==null)return;const x=num?(nv===''?'':+nv):nv;if(String(x)===String(old))return;PBQ=PBQ.filter(o=>!(o.op==='cell'&&!o.doneAt&&o.s==='TO DO'&&o.r===p.row&&o.c===c));pbQ({op:'cell',s:'TO DO',r:p.row,c,v:x,l:lab,lab:p.name+': '+lab+' → '+(x===''?'blank':String(x).slice(0,30))})};
-  put(10,v.querySelector('#tdJ').value,p.job,'job');put(9,v.querySelector('#tdM').value,p.mat,'material');put(11,v.querySelector('#tdH').value,p.hrs,'hours',1);put(8,v.querySelector('#tdD').value,p.desc,'description');SEC.tdOpen='';secRender()});
+  put(9,v.querySelector('#tdM').value,p.mat,'material');put(11,v.querySelector('#tdH').value,p.hrs,'hours',1);put(8,v.querySelector('#tdD').value,p.desc,'description');SEC.tdOpen='';secRender()});
  v.querySelectorAll('[data-tdbook]').forEach(b=>b.onclick=()=>{const p=byRow(b.dataset.tdbook);if(!p)return;SEC.calBook=jobLabel(p);SEC.calSel=secToday();secShow('calendar')});
  v.querySelectorAll('[data-tdpb]').forEach(b=>b.onclick=()=>{PB.job=b.dataset.tdpb;PB.v='job';pbSave();secShow('book')});
  v.querySelectorAll('[data-tdmat]').forEach(b=>b.onclick=()=>{SEC.jobTab=b.dataset.tdmat;SEC.stage='service';secShow('jobmat')});
@@ -2651,6 +2651,34 @@ function calWire2(v){const wk=v.querySelector('#calWk');if(wk)wk.onchange=()=>{C
  const ad=v.querySelector('#cbAdd');if(ad)ad.onclick=()=>{const j=(v.querySelector('#cbJob')||{}).value;if(!j){alert('Pick a job.');return}book(j,[F.est?'Est '+F.est:'',(F.svcs||[]).join(', ')])};
  const oa2=v.querySelector('#cbOtherAdd');if(oa2)oa2.onclick=()=>{const t=(v.querySelector('#cbOther').value||'').trim();if(!t){alert('Type what it is.');return}book('• '+t)};
  const oa=v.querySelector('#coAdd');if(oa)oa.onclick=()=>{const e=v.querySelector('#coEnd').value;pbQ({op:'offadd',s:serIso(d),e:e||'',label:v.querySelector('#coLab').value||'Time off',lab:'Calendar: time off '+serIso(d)});SEC.calAdd='';SEC.calEnd=null;secRender()}}
+/* ---------- To-do v3: PO order, status pipeline, red flags, book/price at a glance ---------- */
+var PSTAT={};try{PSTAT=JSON.parse(localStorage.getItem('fppstat')||'{}')||{}}catch(e){}
+const PIPE=['Estimate','Booked','In progress','Invoice','Paid'];
+function tdStage(p){const k=String(p.po);if(PSTAT[k])return PSTAT[k];if(/complete/i.test(p.job))return 'Paid';if(/payment/i.test(p.job))return 'Invoice';if(/ongoing/i.test(p.job))return 'In progress';if(p.d!=null&&p.e!=null?p.e>=secToday():p.d!=null&&p.d>=secToday())return 'Booked';return 'Estimate'}
+function tdMoney(p){const t=jobTabFor(p.po);const j=t&&SEC.wb.pb&&SEC.wb.pb.jobs[t];if(!j)return null;const S=j.sum||{};const lk=LOCKS[t];const sub=lk?lk.sub:+S['Subtotal']||0;const bal=+S['Total balance remaining']||0;return {tab:t,sub,bal,locked:!!lk}}
+function tdFlags(p,st,m){const f=[];if(m&&m.bal>1&&(st==='Invoice'||st==='Paid'||st==='In progress'))f.push('💲 '+pbM(m.bal)+' still owing');if(/to order|pending/i.test(p.mat)&&st!=='Paid')f.push('📦 Material to order');if(st==='Booked'&&p.d!=null&&p.d<=secToday()+3&&/to order|orderd/i.test(p.mat))f.push('⏰ Starts soon, material not in');return f}
+function secTodo2(){const P=todoProjects();const f=SEC.tdF||'open';const t0=secToday();const q=(SEC.tdQ||'').toLowerCase().trim();
+ const L=P.map(p=>Object.assign(p,{st:tdStage(p)})).filter(p=>f==='all'?true:f==='open'?p.st!=='Paid':p.st===f).filter(p=>!q||(p.po+' '+p.name+' '+p.desc).toLowerCase().includes(q)).sort((a,b)=>(a.po==='new'?1e9:+a.po||0)-(b.po==='new'?1e9:+b.po||0));
+ const sumH=L.reduce((s,x)=>s+(+x.hrs||0),0);const cnt=k=>P.filter(p=>tdStage(p)===k).length;const btn=(k,l)=>'<button data-tdf="'+k+'" class="'+(f===k?'on':'')+'">'+l+'</button>';
+ let h=pbSyncBar()+'<input id="tdQ" placeholder="🔍 Search name or PO…" value="'+esc(SEC.tdQ||'')+'" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:10px;margin-bottom:8px">';
+ h+='<div class="calTop" style="flex-wrap:wrap">'+btn('open','Open')+PIPE.map(k=>btn(k,k+' '+cnt(k))).join('')+btn('all','All')+'</div>';
+ h+='<div class="muted" style="margin:4px 0 8px">'+L.length+' jobs'+(sumH?' · '+sumH+' h estimated':'')+' · in PO order</div>';
+ const COL={Estimate:'#8a94a6',Booked:'#1b5fa8','In progress':'#e07a00',Invoice:'#b5179e',Paid:'#1b7f3b'};
+ h+=L.map(p=>{const op=SEC.tdOpen===String(p.row);const m=tdMoney(p);const fl=tdFlags(p,p.st,m);
+  const when=p.d!=null?(p.d<t0&&!(p.e&&p.e>=t0)?'Last on '+secFmt(p.d,1):'📅 '+secFmt(p.d,1)+(p.e&&p.e!==p.d?' – '+secFmt(p.e,1):'')):'Not booked';
+  let c='<div class="todoCard" style="border-left:6px solid '+COL[p.st]+(fl.length?';box-shadow:0 0 0 2px #f3c5c5':'')+'"><div data-tdo="'+p.row+'" style="cursor:pointer"><div class="todoTop">'+(p.po?'<span class="pill" style="background:#1f3b57;color:#fff">'+esc(p.po)+'</span>':'')+'<b style="font-size:16px">'+esc(p.name)+'</b>'+(p.pend?' <span style="color:#e07a00">●</span>':'')+'</div>'
+   +(p.desc?'<div class="tdDesc">'+esc(p.desc)+'</div>':'')
+   +'<div class="muted todoMeta">'+[when,m&&m.sub?(m.locked?'🔒 ':'💲 ')+pbM(m.sub):'',p.hrs?esc(p.hrs)+' h':'',p.permit?'⚡ '+esc(p.permit):''].filter(Boolean).join(' · ')+'</div>'
+   +(fl.length?'<div style="color:#b00020;font-size:13px;font-weight:700;margin-top:2px">'+fl.map(esc).join(' · ')+'</div>':'')+'</div>'
+   +'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">'+PIPE.map(k=>'<button data-tdst="'+esc(p.po)+'|'+k+'" style="padding:5px 8px;font-size:12px;border-radius:14px;'+(p.st===k?'background:'+COL[k]+';color:#fff;font-weight:700':'')+'">'+k+'</button>').join('')+'<button data-tdbook="'+p.row+'" style="padding:5px 8px;font-size:12px;border-radius:14px;margin-left:auto">📅 Book</button></div>';
+  if(op&&typeof p.row==='number'){const tab=jobTabFor(p.po);const sel=(id,o,v)=>'<select id="'+id+'" style="width:100%;padding:10px;font-size:16px">'+(o.includes(v)||!v?o:[v].concat(o)).map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
+   c+='<div style="display:grid;grid-template-columns:1fr 90px;gap:6px;margin-top:8px"><label>Material'+sel('tdM',TD_MAT,p.mat)+'</label><label>Est h<input id="tdH" type="number" step="0.5" inputmode="decimal" value="'+esc(p.hrs)+'" style="width:100%;padding:9px;font-size:16px;box-sizing:border-box"></label></div><label>Description<textarea id="tdD" rows="2" style="width:100%;box-sizing:border-box;font-size:15px;padding:8px">'+esc(p.desc)+'</textarea></label><input type="hidden" id="tdJ" value="'+esc(p.job)+'">'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button data-tdsave="'+p.row+'" style="flex:1;padding:12px;background:#1b7f3b;color:#fff;font-weight:700">Save</button>'+(tab?'<button data-tdpb="'+esc(tab)+'" style="padding:12px">💲 Price book</button><button data-tdmat="'+esc(tab)+'" style="padding:12px">📦 Material</button>':PBQ.some(o=>o.op==='mkjob'&&!o.doneAt&&(o.po===p.po||o.name===p.name))?'<span class="muted" style="padding:12px">⟳ making price book…</span>':'<button data-tdmk="'+p.row+'" style="padding:12px">💲 Make price book</button>')+'</div>'}
+  return c+'</div>'}).join('')||'<div class="muted">Nothing here.</div>';
+ h+='<div class="secCard"><h4>＋ New job</h4><input id="tdNn" placeholder="Customer / job name" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin-bottom:6px"><input id="tdNd" placeholder="What it is" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin-bottom:6px"><div style="display:flex;gap:6px"><input id="tdNh" type="number" step="0.5" inputmode="decimal" placeholder="Est hours" style="flex:1;padding:12px;font-size:16px"><button id="tdNadd" style="padding:12px 18px;font-weight:700">Add</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="tdNpb" checked style="width:20px;height:20px">Also make its price book</label><div class="muted" style="font-size:12px;margin-top:4px">New QuickBooks projects also land here each afternoon with the next PO number.</div></div>';
+ h+=npCard();return h}
+function tdSetStage(po,k){const p=todoProjects().find(x=>String(x.po)===String(po));PSTAT[String(po)]=k;markSave();const map={'In progress':'Ongoing',Invoice:'Payment',Paid:'Complete',Booked:'Ready',Estimate:'Ready'};
+ if(p&&typeof p.row==='number'&&map[k]&&String(p.job)!==map[k]){PBQ=PBQ.filter(o=>!(o.op==='cell'&&!o.doneAt&&o.s==='TO DO'&&o.r===p.row&&o.c===10));pbQ({op:'cell',s:'TO DO',r:p.row,c:10,v:map[k],l:'job',lab:p.name+': '+k})}secRender()}
 
 /* ---------- QuickBooks hours + payments straight into the app (docs qb/time and qb/pay) ---------- */
 var QBD={time:null,pay:null,tAt:0,pAt:0};try{const c=JSON.parse(localStorage.getItem('fpqb')||'null');if(c)QBD=c}catch(e){}
@@ -2665,6 +2693,7 @@ function qbWire(v){v.querySelectorAll('[data-qbsync]').forEach(b=>b.onclick=()=>
 
 /* ---------- Each kind of app data in its own record (so phone and tablet don't overwrite each other) + retry when back online ---------- */
 const APPF={m:['fpmarks',()=>MARKS,v=>{MARKS=v}],r:['fprestock',()=>RESTOCK,v=>{RESTOCK=v}],h:['fprshist',()=>RSHIST,v=>{RSHIST=v}],iq:['fpinvq',()=>INVQ,v=>{INVQ=v}],sc:['fpcodes',()=>LEARN,v=>{LEARN=v}],scq:['fpscq',()=>SCQ,v=>{SCQ=v}],jt:['fpjt',()=>JOBTYPE,v=>{JOBTYPE=v}],lk:['fplocks',()=>LOCKS,v=>{LOCKS=v}],mo:['fpmorn',()=>MORN,v=>{MORN=v}],ho:['fphome',()=>HOMEORD,v=>{HOMEORD=v}]};
+APPF.ps=['fppstat',()=>PSTAT,v=>{PSTAT=v||{}}];
 var APPF_LAST={},APPF_SEEN=false,APPF_PEND={};
 function appKey(x){return String(x.at||'')+'|'+(x.i||x.c||'')+'|'+(x.q||'')+'|'+(x.f||'')+'|'+(x.t||'')}
 function appMerge(k,remote,local){if((k==='iq'||k==='scq')&&Array.isArray(remote)&&Array.isArray(local)){const m=new Map();remote.forEach(x=>m.set(appKey(x),x));local.forEach(x=>{const kk=appKey(x),r=m.get(kk);if(!r)m.set(kk,x);else if(x.sent&&!r.sent)m.set(kk,x)});return [...m.values()].sort((a,b)=>(a.at||0)-(b.at||0))}return remote}
@@ -2728,7 +2757,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261220031801';
+var APP_BUILD='20261220031951';
 function appUpdCheck(){if(!/^https:/.test(location.href))return;fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{location.replace(location.pathname+'?v='+m[1])};document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,3000);setInterval(appUpdCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});
 
