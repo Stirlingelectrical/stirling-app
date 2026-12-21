@@ -654,7 +654,7 @@ async function init(){
  $('bTake').onclick=()=>openTakeoff();
  $('bLegs').onclick=()=>{SHOW.legs=!SHOW.legs;if(SHOW.legs)SHOW.elec=true;saveShow();render()};
  $('showElec').onchange=e=>{SHOW.elec=e.target.checked;saveShow();render()};$('showPlumb').onchange=e=>{SHOW.plumb=e.target.checked;saveShow();render()};$('showCkt').onchange=e=>{SHOW.ckt=e.target.checked;saveShow();render()};
- $('bMode').onclick=()=>{if(clientMode)setClient(false);setMode(!viewOnly)};$('bClient').onclick=()=>setClient(!clientMode);$('bSettings').onclick=openSettings;themeApply();setMode(location.hash==='#view'||location.hash==='#client'?true:getMode());setClient(getClient());updUR();
+ $('bMode').onclick=()=>{const want=!viewOnly;if(!want&&clientMode&&!(typeof CREW!=='undefined'&&CREW))setClient(false);setMode(want)};$('bClient').onclick=()=>setClient(!clientMode);$('bSettings').onclick=openSettings;themeApply();setMode(location.hash==='#view'||location.hash==='#client'?true:getMode());setClient(getClient());updUR();
  let cached=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!(k.startsWith('fpc_')||k.startsWith('fpb_')))continue;const q=JSON.parse(localStorage.getItem(k));if(q&&q.id&&(!plans[q.id]||(q.updated||0)>(plans[q.id].updated||0))){plans[q.id]=q;cached++}}}catch(e){}
  if(cached){cur=pickRecent();refreshAll();fit();status('Opening saved copy…')}
  let timer=setTimeout(()=>{if(!db){if(cached)goOffline();else if(!Object.keys(plans).length)useLocal()}},12000);
@@ -3468,7 +3468,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261221221245';
+var APP_BUILD='20261221222629';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
