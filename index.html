@@ -146,6 +146,21 @@ body.crew [data-jgo="pb"],body.crew [data-jgo="cust"],body.crew #pbLockBtn{displ
 .hTools{display:flex;flex-wrap:wrap;margin-top:8px}
 .bbEd{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
 .bbEdIn{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+
+.jHero{color:#fff;border-radius:16px;padding:14px 16px;margin:2px 0 10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.jHeroLab{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.jHeroName{font-size:22px;font-weight:800;margin-top:2px}.jHeroName span{font-weight:600;opacity:.9;font-size:17px}
+.jHeroSub{font-size:14px;opacity:.95;margin-top:2px}
+.jHeroBtns{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.jHeroGo{padding:11px 18px;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#fff;color:#1b3a2a}
+.jHeroMap{padding:10px 14px;font-size:15px;font-weight:700;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none}
+.jHeroPo{margin-left:auto;font-weight:800;opacity:.85}
+.jGrpT{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin:14px 2px 8px;cursor:pointer}
+.jgDot{width:10px;height:10px;border-radius:50%;display:inline-block}
+details.jGrp summary{list-style:none}details.jGrp summary::-webkit-details-marker{display:none}details.jGrp summary::after{content:'▸';margin-left:4px}details.jGrp[open] summary::after{content:'▾'}
+.jobRow{box-shadow:0 1px 3px rgba(13,53,87,.06)}
+.jobRow.jrToday{background:#eef8ee;border-color:#2ca01c}
+.jrPo{background:#eef3f7!important;color:#1f3b57!important;font-size:14px!important}
 </style></head><body><div id="appSplash" style="position:fixed;inset:0;z-index:2147483000;background:#0f151c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .15s"><img src="logo-badge2.png" alt="Stirling Electrical" style="width:180px;height:auto;filter:none!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))"></div>
 <script>(function(){var sp=document.getElementById('appSplash'),t0=Date.now();function fix(){try{var h=document.documentElement;var f=getComputedStyle(h).filter;sp.style.filter=(h.classList.contains('dark')&&f&&f!=='none')?'invert(1) hue-rotate(180deg)':'none';sp.querySelector('img').style.setProperty('filter','none','important')}catch(e){}}
 function done(){if(!sp||!sp.parentNode)return;sp.style.opacity='0';setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},260)}
@@ -3428,7 +3443,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261221211549';
+var APP_BUILD='20261221211643';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -3757,8 +3772,19 @@ const SEC_HELP={morning:'Your day: tick things off as you go. It builds itself e
 function jobsList(){const P=todoProjects();const L=P.filter(p=>p.po&&p.po!=='new'&&tdStage(p)!=='Paid');return L.sort((a,b)=>(+b.po||0)-(+a.po||0))}
 function jobBookings(po){try{const {b}=secBookings();const t0=secToday();return b.filter(x=>String(x.job).trim().startsWith(String(po))&&x.e>=t0).sort((a,c)=>a.s-c.s)}catch(e){return []}}
 function secJobs(){if(SEC.hubPo)return jobHub(SEC.hubPo);const q=(SEC.jobsQ||'').toLowerCase().trim();const L=jobsList().filter(p=>!q||(p.po+' '+p.name+' '+p.desc).toLowerCase().includes(q));const COLS={Estimate:'#8a6d00',Booked:'#1b5fa8','In progress':'#e07a00',Invoice:'#b00020',Paid:'#1b7f3b'};
- return '<input id="jobsQ" placeholder="Search jobs (name or PO)…" value="'+esc(SEC.jobsQ||'')+'" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:10px;margin-bottom:8px">'
-  +L.map(p=>{const st=tdStage(p);const nb=jobBookings(p.po)[0];const nm=String(p.name||'').split(':');return '<button class="jobRow" data-hub="'+esc(p.po)+'"><span class="jrPo">'+esc(p.po)+'</span><span class="jrMain"><b>'+esc(nm[0])+'</b>'+(nm[1]?'<span class="muted"> · '+esc(nm.slice(1).join(':'))+'</span>':'')+'<span class="jrSub">'+esc(p.desc||'')+'</span>'+(nb?'<span class="jrSub" style="color:#1b5fa8">📅 '+secFmt(nb.s,1)+(nb.time?' · '+esc(nb.time):'')+'</span>':'')+'</span>'+(CREW?'':'<span class="jrSt" style="background:'+(COLS[st]||'#667')+'">'+esc(st)+'</span>')+'<span class="jrGo">›</span></button>'}).join('')||'<div class="muted">No open jobs.</div>'}
+ let today=[],nextUp=null;try{const {b}=secBookings();const td=secToday();b.filter(x=>bkOn(x,td)).forEach(x=>{const m=String(x.job).match(/^(\d{4}|E\d+)/i);if(m&&!today.some(t=>t.po===m[1]))today.push({po:m[1],time:x.time||'',note:x.note||''})});if(!today.length){const nx=b.filter(x=>x.s>td).sort((a,c)=>a.s-c.s)[0];if(nx){const m=String(nx.job).match(/^(\d{4}|E\d+)/i);if(m)nextUp={po:m[1],s:nx.s,time:nx.time||''}}}}catch(e){}
+ const nmOf=po=>{const p=L.find(x=>String(x.po)===String(po))||jobsList().find(x=>String(x.po)===String(po));return p?String(p.name||'').split(':'):[String(po)]};
+ const hero=(po,lab,when,bg)=>{const nm=nmOf(po);const p=jobsList().find(x=>String(x.po)===String(po))||{};const ad=((ciFor(nm[0])||{}).ad)||'';const now=tsNow(po);
+  return '<div class="jHero" style="background:'+bg+'"><div class="jHeroLab">'+lab+(when?' · '+esc(when):'')+'</div><div class="jHeroName">'+esc(nm[0])+(nm[1]?'<span> · '+esc(nm.slice(1).join(':'))+'</span>':'')+'</div>'+(p.desc?'<div class="jHeroSub">'+esc(p.desc)+'</div>':'')+(ad?'<div class="jHeroSub">📍 '+esc(ad)+'</div>':'')+(now?'<div class="jHeroSub">⏱ Working on '+esc(now.svc||now.est||'whole job')+'</div>':'')
+  +'<div class="jHeroBtns"><button data-hub="'+esc(po)+'" class="jHeroGo">Open job ›</button>'+(ad?'<a href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ad)+'" target="_blank" rel="noopener" class="jHeroMap">🧭 Directions</a>':'')+'<span class="jHeroPo">#'+esc(po)+'</span></div></div>'};
+ let h='';if(!q){if(today.length)h+=today.map(t=>hero(t.po,'📅 Today',t.time,'linear-gradient(135deg,#1b7f3b,#2ca01c)')).join('');else if(nextUp)h+=hero(nextUp.po,'Next up',secFmt(nextUp.s,1)+(nextUp.time?' · '+nextUp.time:''),'linear-gradient(135deg,#1f3b57,#1f7ae0)')}
+ h+='<input id="jobsQ" placeholder="Search jobs (name or PO)…" value="'+esc(SEC.jobsQ||'')+'" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:12px;margin:4px 0 6px;border:1px solid var(--line)">';
+ const tdp=new Set(today.map(t=>String(t.po)));
+ const row=p=>{const st=tdStage(p);const nb=jobBookings(p.po)[0];const nm=String(p.name||'').split(':');const c=COLS[st]||'#667';return '<button class="jobRow'+(tdp.has(String(p.po))?' jrToday':'')+'" data-hub="'+esc(p.po)+'" style="border-left:5px solid '+c+'"><span class="jrPo">'+esc(p.po)+'</span><span class="jrMain"><b>'+esc(nm[0])+(nm[1]?'<span class="muted" style="font-weight:500"> · '+esc(nm.slice(1).join(':'))+'</span>':'')+'</b>'+(p.desc?'<span class="jrSub">'+esc(p.desc)+'</span>':'')+(nb?'<span class="jrSub" style="color:#1b5fa8">📅 '+secFmt(nb.s,1)+(nb.time?' · '+esc(nb.time):'')+'</span>':'')+'</span>'+(CREW?'':'<span class="jrSt" style="background:'+c+'">'+esc(st)+'</span>')+'<span class="jrGo">›</span></button>'};
+ const ORD=['In progress','Booked','Estimate','Invoice','Paid'];const G={};L.forEach(p=>{const st=tdStage(p);(G[st]=G[st]||[]).push(p)});const ks=Object.keys(G).sort((a,b)=>(ORD.indexOf(a)<0?9:ORD.indexOf(a))-(ORD.indexOf(b)<0?9:ORD.indexOf(b)));
+ if(!L.length)return h+'<div class="muted">No open jobs.</div>';
+ if(CREW||q)return h+L.map(row).join('');
+ return h+ks.map(k=>{const body=G[k].map(row).join('');const head='<span class="jgDot" style="background:'+(COLS[k]||'#667')+'"></span>'+esc(k)+' <span class="muted">('+G[k].length+')</span>';return k==='Paid'?'<details class="jGrp"><summary class="jGrpT">'+head+'</summary>'+body+'</details>':'<div class="jGrpT">'+head+'</div>'+body}).join('')}
 /* ---------- Hours by estimate / service: QuickBooks Time hours split across services ---------- */
 var TSPLIT={};try{TSPLIT=JSON.parse(localStorage.getItem('fptsplit')||'{}')}catch(e){}
 var TSW=[];try{TSW=JSON.parse(localStorage.getItem('fptsw')||'[]')}catch(e){}
