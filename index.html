@@ -322,10 +322,14 @@ body.secHome #app>*:not(#home){display:none!important}
  <div id="side">
   <h3 class="editonly">Selected</h3>
   <div id="props" class="editonly"><div class="muted">Tap something on the plan to edit it.</div></div>
+  <h3>Panel schedule</h3>
+  <div id="schedSide"></div>
+  <details id="priceDet"><summary style="cursor:pointer;padding:6px 0"><b style="font-size:15px">💲 Price and services</b> <span class="muted" style="font-size:12px">tap to show</span></summary>
   <h3>Price</h3>
   <div id="priceSum"></div>
   <h3>Services</h3>
   <div id="svcSum"></div>
+  </details>
   <h3>Legend and counts</h3>
   <table id="legend"></table>
   <div class="row" style="margin-top:6px"><label class="chk"><input type="checkbox" id="showElec"> Electrical</label><label class="chk"><input type="checkbox" id="showPlumb"> Plumbing</label><label class="chk"><input type="checkbox" id="showCkt"> Circuit #s</label></div>
@@ -1599,7 +1603,8 @@ function renderPriceSum(){const el=$('priceSum');if(!el)return;const p=plan();if
  if(clientMode){el.innerHTML=`<div class="totals">${(()=>{const L=clientLines(P,p);const sub=L.reduce((a,x)=>a+x.v,0),hst=sub*P.cfg.hst;return L.map(x=>`<div><span>${esc(x.n)}</span><b>${money(x.v)}</b></div>`).join('')+`<div><span>Subtotal before HST</span><b>${money(sub)}</b></div><div><span>HST ${Math.round(P.cfg.hst*100)}%</span><b>${money(hst)}</b></div><div class="big"><span>Total</span><b>${money(sub+hst)}</b></div>`})()}</div>`;return}
  {const qb=quoteBlock(p,P,true);if(qb){const hb=viewOnly?'':`<div class="field" style="margin-top:6px"><label>Hours, this job</label><input id="jobHrs" type="number" step=".5" inputmode="decimal" value="${p.hoursOv>0?p.hoursOv:''}" placeholder="${Math.round(P.hrsAuto*10)/10}"><div class="muted" style="font-size:12px;grid-column:1/-1">${p.hoursOv>0?'Changed for this job. The plan says '+Math.round(P.hrsAuto*10)/10+' h. Clear the box to go back.':'Leave blank to use the hours from the plan.'}</div></div>`;el.innerHTML=qb+hb+'<button id="priceOpen" style="margin-top:6px;width:100%">Open full pricing</button>';$('priceOpen').onclick=()=>openTakeoff();const jh=$('jobHrs');if(jh)jh.onchange=()=>{const pp=plan();if(!pp)return;pushUndo();const v=jh.value.trim();if(v===''||isNaN(+v)||+v<=0)delete pp.hoursOv;else pp.hoursOv=+v;changed()};return}}
  el.innerHTML=`<div class="totals"><div class="big"><span>Total with HST</span><b>${money(P.total)}</b></div><div><span>Before HST</span><b>${money(P.sub)}</b></div><div><span>Profit per hour (labour + drive)</span><b>${money(ph)}</b></div><div><span>Hours</span><b>${Math.round(P.hrs*10)/10} + ${Math.round(P.days*P.cfg.drive*10)/10} drive</b></div></div>${P.missing.length?`<div class="warn" style="font-size:12px">${P.missing.length} part(s) no price yet</div>`:''}<button id="priceOpen" style="margin-top:6px;width:100%">Open full pricing</button>`;$('priceOpen').onclick=()=>openTakeoff()}catch(e){console.error('priceSum',e&&e.stack||e);el.innerHTML='<div class="muted">Price not available</div>'}}
-function renderCkts(){const p=plan();renderPriceSum();renderServicesSide();renderFeeder();renderRoute();renderFinish();const m={};(p?p.items:[]).forEach(o=>{if(o.t==='dev'&&o.ckt){(m[o.ckt]=m[o.ckt]||{})[o.k]=(m[o.ckt][o.k]||0)+1}});
+function renderSchedSide(){const el=document.getElementById('schedSide');if(!el)return;const p=plan();if(!p){el.innerHTML='';return}try{const h=schedHtml(p,takeoff(p));el.innerHTML=h?h.replace('<h4>Panel schedule</h4>',''):'<div class="muted">No circuits yet — draw some and they show here.</div>'}catch(e){el.innerHTML=''}}
+function renderCkts(){const p=plan();renderPriceSum();try{renderSchedSide()}catch(e){}renderServicesSide();renderFeeder();renderRoute();renderFinish();const m={};(p?p.items:[]).forEach(o=>{if(o.t==='dev'&&o.ckt){(m[o.ckt]=m[o.ckt]||{})[o.k]=(m[o.ckt][o.k]||0)+1}});
  const ks=Object.keys(m).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  {const fs=$('focusSel');if(fs){if(SHOW.focus&&ks.indexOf(SHOW.focus)<0)SHOW.focus='';fs.innerHTML='<option value="">All circuits</option>'+ks.map(c=>`<option value="${esc(c)}"${SHOW.focus===c?' selected':''}>Circuit ${esc(c)} only</option>`).join('');fs.onchange=()=>{SHOW.focus=fs.value;saveShow();render()}}}
  $('ckts').innerHTML=ks.length?ks.map(c=>`<tr><td class="n" style="text-align:left;color:#c8202a">${esc(c)}</td><td>${Object.entries(m[c]).map(([k,n])=>`${n} ${esc(DEV[k]?DEV[k].n:k)}`).join(', ')}</td></tr>`).join(''):'<tr><td class="muted">No circuit numbers yet. Use the Circuit # tool or the Circuit box on a device.</td></tr>'}
@@ -3404,7 +3409,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261221124804';
+var APP_BUILD='20261221125254';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
