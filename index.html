@@ -3478,7 +3478,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222040048';
+var APP_BUILD='20261222040247';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -4276,7 +4276,7 @@ function secCalc(){const T=SEC.calcT||'';let h='';
     h+=cRes('<div style="font-size:15px;line-height:1.8">Mark 1: <b>'+fr(b1)+'</b><br>Mark 2: <b>'+fr(b2)+'</b> (obstacle start + shrink)<br>Mark 3: <b>'+fr(b3)+'</b> (past the obstacle + shrink)<br>Mark 4: <b>'+fr(b4)+'</b></div><div style="font-size:13px">Two '+ang+'° offsets, '+fr(d*m[0])+' between bends, total shrink '+fr(2*sh)+'. Bends 1 and 2 make the first offset; 3 and 4 come back down.</div>')}}
   h+=cTbl(['Angle','Multiplier','Shrink per inch'],[['10°','6.0','1/16"'],['22.5°','2.6','3/16"'],['30°','2.0','1/4"'],['45°','1.4','3/8"'],['60°','1.2','1/2"']])+cNote('Standard hand-bender numbers (EMT). Check your bender\'s own marks.')}
  if(T==='bury'){h+=cTbl(['What (750 V or less)','No vehicles','Vehicles / driveway'],[['Direct-buried cable (RWU90, TECK, NMWU)','600 mm (24")','900 mm (36")'],['Cable or wire in PVC/rigid raceway','450 mm (18")','600 mm (24")'],['Under a 50 mm concrete slab / with protection','reduce per table','—'],['Low voltage (under 30 V)','150 mm (6")','600 mm']])+cNote('Minimum cover from CEC Table 53 (rule 12-012) — from memory, so check your code book. NSP joint-use trench drawing 1U-ED-12M calls for 1000 mm in vehicle areas, which can be reduced to 600 mm at 750 V or less, with a 75 mm sand base and no rocks over 50 mm in the first 300 mm of backfill. Use 150 mm-wide Caution buried electric line tape (bulletin B-12-012.1).')}
- if(T==='ovh'){h+='<b>Service drop clearance (vertical)</b>'+cTbl(['Over…','Minimum'],[['Yards, decks, patios — areas people use','4.2 m (13.8 ft)'],['Residential driveway','4.5 m (14.8 ft)'],['Last span into a house or garage over its driveway','3.7 m (12.1 ft)'],['Commercial driveways and roads','5.5 m (18 ft)'],['Accessible roof not normally used','2.5 m vertical or 1.0 m horizontal'],['Roof with no normal access (at NSP discretion)','1.0 m vertical']])
+ if(T==='ovh'){h+=ovhSvg()+'<b>Service drop clearance (vertical)</b>'+cTbl(['Over…','Minimum'],[['Yards, decks, patios — areas people use','4.2 m (13.8 ft)'],['Residential driveway','4.5 m (14.8 ft)'],['Last span into a house or garage over its driveway','3.7 m (12.1 ft)'],['Commercial driveways and roads','5.5 m (18 ft)'],['Accessible roof not normally used','2.5 m vertical or 1.0 m horizontal'],['Roof with no normal access (at NSP discretion)','1.0 m vertical']])
   +'<b style="display:block;margin-top:12px">Point of attachment and mast</b>'+cTbl(['What','NSP requirement'],[['Attachment height','4.5 m minimum (raise or lower to meet the clearances above)'],['From windows, doors, fire escapes, porches','1.0 m horizontal'],['From other rooftop equipment','1.0 m horizontal'],['Attachment vs. service head','150–300 mm above the head support and 150–300 mm to the side (500 mm under an eave)'],['Mast more than 1.1 m above roof line','Must be guyed or braced'],['Attachment strength','750 lb horizontal pull'],['Roof mast','Within 45 cm of the roof edge (4:1 ladder access)'],['Service entrance to main disconnect','3 m max (7.5 m for mobile homes)'],['Mechanical protection on the wall/pole','300 mm below grade to 2.5 m above grade (B-06-302.1)']])
   +'<b style="display:block;margin-top:12px">Meter base</b>'+cTbl(['What','NSP requirement'],[['Meter centre height','1.4–1.8 m above grade or floor'],['Working space in front','1.0 m clear'],['From natural gas vent / propane vent','1.0 m / 3.0 m'],['Meter base ring','Pre-approved ring with latching cover (B-06-400)']])
   +cNote('From the NSPI Utility Service Requirements, 2026 edition (sections 12.2, 12.8, 15.2) and NSP bulletins B-06-302.1 and B-06-400. <a href="https://www.nspower.ca/docs/default-source/default-document-library/utility-services-requirements-2026.pdf" target="_blank" rel="noopener">Open the NSP Service Requirements</a>')}
@@ -4323,6 +4323,41 @@ function calcWire(v){v.querySelectorAll('[data-calct]').forEach(b=>b.onclick=()=
  v.querySelectorAll('[data-ldr]').forEach(el=>{const f=()=>{const r=SEC.calc.ldrows[+el.dataset.ldr];r[el.dataset.ldf]=el.value;secRender()};if(el.tagName==='SELECT')el.onchange=f;else el.onchange=f});v.querySelectorAll('[data-ldrdel]').forEach(b=>b.onclick=()=>{SEC.calc.ldrows.splice(+b.dataset.ldrdel,1);secRender()});const la=v.querySelector('[data-ldradd]');if(la)la.onclick=()=>{SEC.calc.ldrows.push({ty:'heat',l:'',kw:''});secRender()};
  const pa=v.querySelector('[data-pfadd]');if(pa)pa.onclick=()=>{SEC.calc.pfrows.push({n:1,sz:'12',ins:'T90'});secRender()}}
 
+function ovhSvg(){const T=(x,y,t,a,c,s)=>'<text x="'+x+'" y="'+y+'" font-size="'+(s||11)+'" text-anchor="'+(a||'start')+'" fill="'+(c||'#123')+'" font-family="system-ui,sans-serif">'+t+'</text>';const dim=(x,y1,y2,t,side)=>'<line x1="'+x+'" y1="'+y1+'" x2="'+x+'" y2="'+y2+'" stroke="#c8202a" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>'+T(x+(side||6),(y1+y2)/2+4,t,side<0?'end':'start','#c8202a',11);
+ const defs='<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#c8202a"/></marker></defs>';
+ const g=300;// ground y
+ let a='<svg viewBox="0 0 640 330" style="width:100%;max-width:700px;background:#f7f9fb;border-radius:10px">'+defs+
+ '<rect x="0" y="'+g+'" width="640" height="30" fill="#d9e6cf"/>'+T(10,g+20,'Grade','start','#355',11)+
+ // house
+ '<rect x="40" y="170" width="150" height="130" fill="#e9e2d6" stroke="#7a6a55"/><path d="M30 170 L115 110 L200 170z" fill="#b9a48a" stroke="#7a6a55"/>'+T(100,205,'House','middle','#553',12)+
+ // mast on roof right side
+ '<line x1="180" y1="160" x2="180" y2="62" stroke="#333" stroke-width="4"/><path d="M174 62 h12 l-2 -8 h-8z" fill="#333"/>'+T(170,52,'Service head','end','#333',10)+
+ '<circle cx="186" cy="74" r="4" fill="#1f7ae0"/>'+T(194,70,'Attachment (150–300 mm below head)','start','#1f7ae0',10)+
+ '<line x1="180" y1="100" x2="230" y2="150" stroke="#888" stroke-dasharray="4 3"/>'+T(232,152,'Guy / brace if attachment > 1.1 m above roof','start','#555',10)+
+ // meter
+ '<rect x="172" y="225" width="16" height="22" fill="#fff" stroke="#333"/>'+T(166,262,'Meter 1.4–1.8 m','end','#333',10)+
+ // service drop sag to pole
+ '<path d="M186 74 Q 400 150 600 60" fill="none" stroke="#111" stroke-width="2.5"/>'+
+ '<rect x="596" y="40" width="10" height="'+(g-40)+'" fill="#8a6a45"/>'+T(600,34,'NSP pole','middle','#553',11)+
+ // zones
+ '<rect x="230" y="'+(g-3)+'" width="110" height="6" fill="#9fc58a"/>'+T(285,g+20,'Yard / deck','middle','#355',10)+
+ '<rect x="345" y="'+(g-3)+'" width="110" height="6" fill="#aaa"/>'+T(400,g+20,'Driveway','middle','#355',10)+
+ '<rect x="460" y="'+(g-3)+'" width="130" height="6" fill="#666"/>'+T(525,g+20,'Road','middle','#355',10)+
+ dim(285,g,150,'4.2 m min')+dim(400,g,140,'4.5 m min')+dim(525,g,120,'5.5 m min')+dim(212,g,74,'Attachment 4.5 m min',8)+
+ '</svg>';
+ let b='<svg viewBox="0 0 640 250" style="width:100%;max-width:700px;background:#f7f9fb;border-radius:10px;margin-top:10px">'+defs+
+ // meter base elevation
+ '<rect x="0" y="220" width="320" height="30" fill="#d9e6cf"/><rect x="60" y="20" width="12" height="200" fill="#e9e2d6" stroke="#7a6a55"/>'+T(66,14,'Wall','middle','#553',10)+
+ '<rect x="72" y="70" width="40" height="60" rx="4" fill="#fff" stroke="#333"/><circle cx="92" cy="100" r="12" fill="#e8eef5" stroke="#333"/>'+
+ '<line x1="92" y1="130" x2="92" y2="220" stroke="#333" stroke-width="3"/>'+T(98,180,'Conduit / cable','start','#333',10)+
+ dim(30,220,100,'',0)+T(4,92,'Meter centre','start','#c8202a',10)+T(36,160,'1.4–1.8 m','start','#c8202a',11)+
+ '<rect x="112" y="70" width="110" height="150" fill="rgba(31,122,224,.08)" stroke="#1f7ae0" stroke-dasharray="4 3"/>'+T(167,62,'1.0 m clear in front','middle','#1f7ae0',10)+
+ // wall protection
+ '<rect x="330" y="200" width="310" height="50" fill="#d9e6cf"/><rect x="420" y="10" width="12" height="190" fill="#e9e2d6" stroke="#7a6a55"/>'+
+ '<line x1="438" y1="30" x2="438" y2="235" stroke="#333" stroke-width="3"/><rect x="434" y="105" width="8" height="125" fill="#c8202a" opacity=".35"/>'+
+ T(446,96,'Mechanical protection','start','#c8202a',10)+dim(520,200,105,'2.5 m above grade',6)+dim(520,200,230,'300 mm below',6)+T(340,214,'Grade','start','#355',10)+
+ '</svg>';
+ return '<div style="margin:6px 0 12px">'+a+b+'<div class="muted" style="font-size:11.5px;margin-top:4px">Not to scale. Numbers from the NSPI Utility Service Requirements 2026 and bulletin B-06-302.1. NSP\'s own detailed drawings (service entrance and mast drawings SS-SK-07M/08M, SS-ED-10M to 14M, in Appendix A) are in the <a href="https://www.nspower.ca/docs/default-source/default-document-library/utility-services-requirements-2026.pdf" target="_blank" rel="noopener">NSP Service Requirements PDF</a>.</div></div>'}
 function jobActWire(v){const po=SEC.hubPo;if(!po)return;const tab=jobTabFor(po);v.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>{const a=b.dataset.sact;if(!tab)return;if(a==='closejob'){closeCheck(po,tab);return}pbQ({op:'hook',p:{act:a,tab},lab:(a==='closejob'?'Close job: ':'Truck/Shop receipt: ')+tab});secRender()});v.querySelectorAll('[data-jact]').forEach(b=>b.onclick=()=>{const k=b.dataset.jact;
  if(k==='svc'){hrsSheet(po);return}
  if(k==='scan'){if(!tab){alert('This job has no price book tab yet, so parts can\'t be scanned to it.');return}SCAN.mode=SCAN.mode==='s2j'?'s2j':'t2j';SCAN.job=tab;SCAN.msg='';try{scanSave()}catch(e){}secShow('scan');window.scrollTo(0,0);return}
