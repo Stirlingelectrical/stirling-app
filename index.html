@@ -3478,7 +3478,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222041448';
+var APP_BUILD='20261222041909';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -4371,41 +4371,76 @@ v.querySelectorAll('[data-calct]').forEach(b=>b.onclick=()=>{SEC.calcT=b.dataset
  v.querySelectorAll('[data-ldr]').forEach(el=>{const f=()=>{const r=SEC.calc.ldrows[+el.dataset.ldr];r[el.dataset.ldf]=el.value;secRender()};if(el.tagName==='SELECT')el.onchange=f;else el.onchange=f});v.querySelectorAll('[data-ldrdel]').forEach(b=>b.onclick=()=>{SEC.calc.ldrows.splice(+b.dataset.ldrdel,1);secRender()});const la=v.querySelector('[data-ldradd]');if(la)la.onclick=()=>{SEC.calc.ldrows.push({ty:'heat',l:'',kw:''});secRender()};
  const pa=v.querySelector('[data-pfadd]');if(pa)pa.onclick=()=>{SEC.calc.pfrows.push({n:1,sz:'12',ins:'T90'});secRender()}}
 
-function ovhSvg(){const T=(x,y,t,a,c,s)=>'<text x="'+x+'" y="'+y+'" font-size="'+(s||11)+'" text-anchor="'+(a||'start')+'" fill="'+(c||'#123')+'" font-family="system-ui,sans-serif">'+t+'</text>';const dim=(x,y1,y2,t,side)=>'<line x1="'+x+'" y1="'+y1+'" x2="'+x+'" y2="'+y2+'" stroke="#c8202a" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>'+T(x+(side||6),(y1+y2)/2+4,t,side<0?'end':'start','#c8202a',11);
- const defs='<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#c8202a"/></marker></defs>';
- const g=300;// ground y
- let a='<svg viewBox="0 0 640 330" style="width:100%;max-width:700px;background:#f7f9fb;border-radius:10px">'+defs+
- '<rect x="0" y="'+g+'" width="640" height="30" fill="#d9e6cf"/>'+T(10,g+20,'Grade','start','#355',11)+
- // house
- '<rect x="40" y="170" width="150" height="130" fill="#e9e2d6" stroke="#7a6a55"/><path d="M30 170 L115 110 L200 170z" fill="#b9a48a" stroke="#7a6a55"/>'+T(100,205,'House','middle','#553',12)+
- // mast on roof right side
- '<line x1="180" y1="160" x2="180" y2="62" stroke="#333" stroke-width="4"/><path d="M174 62 h12 l-2 -8 h-8z" fill="#333"/>'+T(170,52,'Service head','end','#333',10)+
- '<circle cx="186" cy="74" r="4" fill="#1f7ae0"/>'+T(194,70,'Attachment (150–300 mm below head)','start','#1f7ae0',10)+
- '<line x1="180" y1="100" x2="230" y2="150" stroke="#888" stroke-dasharray="4 3"/>'+T(232,152,'Guy / brace if attachment > 1.1 m above roof','start','#555',10)+
- // meter
- '<rect x="172" y="225" width="16" height="22" fill="#fff" stroke="#333"/>'+T(166,262,'Meter 1.4–1.8 m','end','#333',10)+
- // service drop sag to pole
- '<path d="M186 74 Q 400 150 600 60" fill="none" stroke="#111" stroke-width="2.5"/>'+
- '<rect x="596" y="40" width="10" height="'+(g-40)+'" fill="#8a6a45"/>'+T(600,34,'NSP pole','middle','#553',11)+
- // zones
- '<rect x="230" y="'+(g-3)+'" width="110" height="6" fill="#9fc58a"/>'+T(285,g+20,'Yard / deck','middle','#355',10)+
- '<rect x="345" y="'+(g-3)+'" width="110" height="6" fill="#aaa"/>'+T(400,g+20,'Driveway','middle','#355',10)+
- '<rect x="460" y="'+(g-3)+'" width="130" height="6" fill="#666"/>'+T(525,g+20,'Road','middle','#355',10)+
- dim(285,g,150,'4.2 m min')+dim(400,g,140,'4.5 m min')+dim(525,g,120,'5.5 m min')+dim(212,g,74,'Attachment 4.5 m min',8)+
- '</svg>';
- let b='<svg viewBox="0 0 640 250" style="width:100%;max-width:700px;background:#f7f9fb;border-radius:10px;margin-top:10px">'+defs+
- // meter base elevation
- '<rect x="0" y="220" width="320" height="30" fill="#d9e6cf"/><rect x="60" y="20" width="12" height="200" fill="#e9e2d6" stroke="#7a6a55"/>'+T(66,14,'Wall','middle','#553',10)+
- '<rect x="72" y="70" width="40" height="60" rx="4" fill="#fff" stroke="#333"/><circle cx="92" cy="100" r="12" fill="#e8eef5" stroke="#333"/>'+
- '<line x1="92" y1="130" x2="92" y2="220" stroke="#333" stroke-width="3"/>'+T(98,180,'Conduit / cable','start','#333',10)+
- dim(30,220,100,'',0)+T(4,92,'Meter centre','start','#c8202a',10)+T(36,160,'1.4–1.8 m','start','#c8202a',11)+
- '<rect x="112" y="70" width="110" height="150" fill="rgba(31,122,224,.08)" stroke="#1f7ae0" stroke-dasharray="4 3"/>'+T(167,62,'1.0 m clear in front','middle','#1f7ae0',10)+
- // wall protection
- '<rect x="330" y="200" width="310" height="50" fill="#d9e6cf"/><rect x="420" y="10" width="12" height="190" fill="#e9e2d6" stroke="#7a6a55"/>'+
- '<line x1="438" y1="30" x2="438" y2="235" stroke="#333" stroke-width="3"/><rect x="434" y="105" width="8" height="125" fill="#c8202a" opacity=".35"/>'+
- T(446,96,'Mechanical protection','start','#c8202a',10)+dim(520,200,105,'2.5 m above grade',6)+dim(520,200,230,'300 mm below',6)+T(340,214,'Grade','start','#355',10)+
- '</svg>';
- return '<div style="margin:6px 0 12px">'+a+b+'<div class="muted" style="font-size:11.5px;margin-top:4px">Not to scale. Numbers from the NSPI Utility Service Requirements 2026 and bulletin B-06-302.1. NSP\'s own detailed drawings (service entrance and mast drawings SS-SK-07M/08M, SS-ED-10M to 14M, in Appendix A) are in the <a href="https://www.nspower.ca/docs/default-source/default-document-library/utility-services-requirements-2026.pdf" target="_blank" rel="noopener">NSP Service Requirements PDF</a>.</div></div>'}
+function ovhSvg(){const T=(x,y,t,a,c,s,w)=>'<text x="'+x+'" y="'+y+'" font-size="'+(s||11)+'" text-anchor="'+(a||'start')+'" fill="'+(c||'#123')+'" font-family="system-ui,sans-serif"'+(w?' font-weight="'+w+'"':'')+'>'+t+'</text>';const R='#c8202a',B='#1f7ae0';
+ const dim=(x,y1,y2,t,side)=>'<line x1="'+x+'" y1="'+y1+'" x2="'+x+'" y2="'+y2+'" stroke="'+R+'" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>'+(t?T(x+(side||6),(y1+y2)/2+4,t,side<0?'end':'start',R,11):'');
+ const hdim=(y,x1,x2,t,dy)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="'+R+'" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>'+(t?T((x1+x2)/2,y+(dy||-5),t,'middle',R,10.5):'');
+ const defs='<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="'+R+'"/></marker></defs>';
+ const box=(h,title,vb)=>'<div style="margin-top:10px"><div style="font-weight:800;font-size:14px;margin:4px 0">'+title+'</div><svg viewBox="'+vb+'" style="width:100%;max-width:720px;background:#f7f9fb;border-radius:10px">'+defs+h+'</svg></div>';
+ const g=330;
+ // 1. side view
+ let a='<rect x="0" y="'+g+'" width="720" height="30" fill="#d9e6cf"/>'+T(8,g+20,'Grade','start','#355',11)+
+ '<rect x="40" y="190" width="170" height="140" fill="#e9e2d6" stroke="#7a6a55"/><path d="M26 190 L125 125 L224 190z" fill="#b9a48a" stroke="#7a6a55"/>'+T(125,178,'House','middle','#553',12)+
+ // window with clearance
+ '<rect x="70" y="220" width="34" height="40" fill="#cfe3f5" stroke="#557"/><line x1="87" y1="220" x2="87" y2="260" stroke="#557"/>'+T(87,272,'Window','middle','#557',9.5)+
+ '<rect x="56" y="206" width="62" height="68" fill="none" stroke="'+B+'" stroke-dasharray="3 3"/>'+T(56,201,'Wires 1.0 m from windows/doors','start',B,9.5)+
+ // mast
+ '<line x1="200" y1="183" x2="200" y2="70" stroke="#333" stroke-width="4"/><path d="M193 70 h14 l-2 -9 h-10z" fill="#333"/>'+T(192,56,'Service head','end','#333',10)+
+ '<path d="M204 72 q12 22 2 30" fill="none" stroke="#111" stroke-width="2"/>'+T(194,90,'Drip loop','end','#111',9.5)+
+ '<circle cx="206" cy="86" r="4" fill="'+B+'"/>'+T(214,84,'Attachment 150–300 mm below head','start',B,9.5)+
+ hdim(200,200,224,'',0)+T(196,212,'≤45 cm to roof edge','end',R,9)+
+ '<line x1="200" y1="110" x2="160" y2="160" stroke="#888" stroke-dasharray="4 3"/>'+T(156,128,'Guy/brace if','end','#555',9.5)+T(156,140,'> 1.1 m above roof','end','#555',9.5)+
+ // meter + disconnect
+ '<rect x="204" y="250" width="14" height="22" fill="#fff" stroke="#333"/><circle cx="211" cy="260" r="4" fill="#e8eef5" stroke="#333"/>'+T(222,262,'Meter 1.4–1.8 m','start','#333',9.5)+
+ '<rect x="176" y="250" width="16" height="22" fill="#ddd" stroke="#333"/>'+T(184,245,'Main','middle','#333',9)+'<path d="M192 261 H204" stroke="#333" stroke-dasharray="2 2"/>'+T(140,288,'Main disconnect ≤ 3 m of wire','middle','#333',9.5)+T(140,299,'inside (7.5 m mobile home)','middle','#333',9.5)+
+ // gas
+ '<rect x="20" y="300" width="14" height="22" fill="#f3d36b" stroke="#886"/>'+T(27,296,'Gas','middle','#664',9)+hdim(318,34,204,'',0)+T(240,318,'Gas: 1 m (natural) / 3 m (propane vent) from meter','start','#664',9)+
+ // drop
+ '<path d="M206 86 Q 430 175 660 70" fill="none" stroke="#111" stroke-width="2.5"/>'+T(420,118,'Service drop — attachment rated 750 lb (3.3 kN)','middle','#111',10)+
+ '<rect x="656" y="50" width="11" height="'+(g-50)+'" fill="#8a6a45"/>'+T(661,44,'NSP pole','middle','#553',11)+
+ '<rect x="240" y="'+(g-3)+'" width="100" height="6" fill="#9fc58a"/>'+T(290,g+20,'Yard / deck','middle','#355',10)+
+ '<rect x="345" y="'+(g-3)+'" width="105" height="6" fill="#aaa"/>'+T(397,g+20,'Driveway','middle','#355',10)+
+ '<rect x="460" y="'+(g-3)+'" width="185" height="6" fill="#666"/>'+T(552,g+20,'Road / commercial','middle','#355',10)+
+ dim(290,g,155,'4.2 m',5)+dim(397,g,150,'4.5 m',5)+T(402,190,'(3.7 m if last','start',R,9)+T(402,201,'span, own lot)','start',R,9)+dim(552,g,132,'5.5 m',5)+dim(232,g,86,'4.5 m min',5);
+ // 2. mast close-up
+ let c='<path d="M20 230 L260 150 L260 170 L20 250z" fill="#b9a48a" stroke="#7a6a55"/>'+T(60,268,'Roof','start','#553',11)+
+ '<line x1="200" y1="190" x2="200" y2="30" stroke="#333" stroke-width="7"/><path d="M190 30 h20 l-3 -12 h-14z" fill="#333"/>'+T(214,24,'Service head','start','#333',10)+
+ '<path d="M186 172 h28 l-4 -10 h-20z" fill="#666"/>'+T(214,182,'Roof jack / flashing','start','#333',10)+
+ '<circle cx="207" cy="58" r="5" fill="'+B+'"/>'+T(216,62,'Insulator / knob','start',B,10)+dim(150,30,58,'150–300 mm',-6)+
+ '<path d="M193 35 q-20 30 -10 55 M196 35 q-14 28 -6 52 M199 35 q-8 26 -2 50" fill="none" stroke="#111" stroke-width="1.6"/>'+T(150,104,'Drip loops — lowest','end','#111',9.5)+T(150,115,'point below the head','end','#111',9.5)+
+ '<line x1="207" y1="58" x2="340" y2="90" stroke="#111" stroke-width="2.5"/>'+T(345,94,'To pole','start','#111',10)+
+ dim(240,164,58,'> 1.1 m above roof → guy or brace',6)+
+ '<line x1="200" y1="190" x2="200" y2="300" stroke="#333" stroke-width="7"/><rect x="194" y="215" width="12" height="4" fill="#999"/><rect x="194" y="265" width="12" height="4" fill="#999"/>'+T(214,245,'Mast straps / clamps','start','#333',10)+
+ T(330,250,'Rigid mast, no couplings above the roof','start','#333',10)+T(330,264,'Within 45 cm of the roof edge','start','#333',10);
+ // 3. meter + wall protection
+ let b='<rect x="0" y="220" width="340" height="30" fill="#d9e6cf"/><rect x="60" y="20" width="12" height="200" fill="#e9e2d6" stroke="#7a6a55"/>'+T(66,14,'Wall','middle','#553',10)+
+ '<rect x="72" y="70" width="40" height="60" rx="4" fill="#fff" stroke="#333"/><circle cx="92" cy="100" r="12" fill="#e8eef5" stroke="#333"/>'+T(92,64,'Meter base','middle','#333',9.5)+
+ '<line x1="92" y1="130" x2="92" y2="220" stroke="#333" stroke-width="3"/>'+T(98,180,'Conduit','start','#333',10)+
+ dim(30,220,100,'',0)+T(4,92,'Meter centre','start',R,10)+T(36,160,'1.4–1.8 m','start',R,11)+
+ '<rect x="112" y="70" width="110" height="150" fill="rgba(31,122,224,.08)" stroke="'+B+'" stroke-dasharray="4 3"/>'+T(167,150,'1.0 m clear','middle',B,10)+T(167,162,'in front','middle',B,10)+
+ '<rect x="240" y="80" width="20" height="30" fill="#f3d36b" stroke="#886"/>'+T(250,74,'Gas meter','middle','#664',9)+hdim(122,112,240,'1 m',-4)+
+ '<rect x="350" y="200" width="370" height="50" fill="#d9e6cf"/><rect x="440" y="10" width="12" height="190" fill="#e9e2d6" stroke="#7a6a55"/>'+
+ '<line x1="458" y1="30" x2="458" y2="235" stroke="#333" stroke-width="3"/><rect x="454" y="105" width="8" height="125" fill="'+R+'" opacity=".35"/>'+
+ T(466,96,'Mechanical protection','start',R,10)+T(466,108,'(rigid conduit or guard)','start',R,9.5)+dim(560,200,105,'2.5 m above grade',6)+dim(560,200,230,'300 mm below',6)+T(360,214,'Grade','start','#355',10)+
+ '<path d="M458 235 q0 10 14 10 h60" fill="none" stroke="#333" stroke-width="3"/>'+T(540,248,'Underground','start','#333',9.5);
+ // 4. grounding
+ let d='<rect x="0" y="150" width="720" height="150" fill="#e6dcc8"/><line x1="0" y1="150" x2="720" y2="150" stroke="#6a8a4a" stroke-width="4"/>'+T(8,144,'Grade','start','#355',10)+
+ '<rect x="40" y="10" width="12" height="140" fill="#e9e2d6" stroke="#7a6a55"/>'+T(46,8,'Wall','middle','#553',9)+
+ '<rect x="52" y="50" width="22" height="30" fill="#fff" stroke="#333"/>'+T(80,60,'Meter','start','#333',9.5)+
+ '<rect x="16" y="40" width="22" height="46" fill="#ddd" stroke="#333"/>'+T(12,34,'Main panel','start','#333',9.5)+
+ '<path d="M27 86 V130 H60 V150 V168 H160" fill="none" stroke="#1b7f3b" stroke-width="3"/>'+T(66,128,'Grounding conductor — #6 Cu for 200 A, #8 Cu for 100 A','start','#1b7f3b',10)+T(66,139,'(Table 17) · one piece, no splices · protect #8 or smaller · neutral bonded at main only','start','#1b7f3b',9.5)+
+ '<rect x="156" y="164" width="8" height="10" fill="#b87333"/>'+T(170,176,'Approved clamp, accessible','start','#333',9)+
+ '<line x1="160" y1="170" x2="160" y2="290" stroke="#b87333" stroke-width="5"/>'+
+ '<path d="M160 168 H330" fill="none" stroke="#1b7f3b" stroke-width="3"/><rect x="326" y="164" width="8" height="10" fill="#b87333"/><line x1="330" y1="170" x2="330" y2="290" stroke="#b87333" stroke-width="5"/>'+
+ T(245,160,'Top of rods at or below grade','middle','#333',9)+
+ dim(120,170,290,'3 m (10 ft) rod',-6)+hdim(270,160,330,'3 m min apart',-5)+T(245,300,'2 rods, 5/8" copper-clad, driven full depth','middle','#333',9.5)+
+ // plate option
+ '<rect x="440" y="230" width="70" height="8" fill="#888" stroke="#444"/>'+T(475,224,'Plate (option)','middle','#333',10)+dim(425,150,234,'600 mm deep',-6)+T(475,252,'≥ 0.186 m² (2 ft²)','middle','#333',9.5)+
+ '<path d="M440 234 H420 V150" fill="none" stroke="#1b7f3b" stroke-width="2" stroke-dasharray="4 3"/>'+
+ // concrete
+ '<rect x="600" y="190" width="110" height="40" fill="#bbb" stroke="#666"/><line x1="606" y1="212" x2="704" y2="212" stroke="#b87333" stroke-width="3"/>'+T(655,184,'Footing (Ufer) option','middle','#333',9.5)+T(655,246,'6 m of bare Cu or rebar','middle','#333',9)+T(655,257,'in the footing concrete','middle','#333',9)+
+ // water pipe
+ '<path d="M74 70 H120 V20 H200" fill="none" stroke="#1b7f3b" stroke-width="2"/><line x1="200" y1="10" x2="200" y2="40" stroke="#4a7ac0" stroke-width="7"/>'+T(210,24,'Bond metal water pipe (and gas) — CEC 10-406','start','#1b7f3b',9.5)+T(210,36,'within 1.5 m of where it enters','start','#1b7f3b',9);
+ return '<div style="margin:6px 0 12px">'+box(a,'Side view — clearances','0 0 720 360')+box(c,'Mast detail','0 0 640 310')+box(b,'Meter base and wall protection','0 0 720 250')+box(d,'Service grounding','0 0 720 310')+'<div style="font-size:13px;line-height:1.55;margin-top:8px"><b>Grounding — CEC Section 10</b><br>• Electrodes (10-700): 2 rods at least 3 m long, 3 m or more apart, tied together; <i>or</i> a plate 0.186 m² buried 600 mm; <i>or</i> a field-assembled electrode (bare copper in the footing / trench). Use the building\'s concrete footing steel or metal water system where there is one.<br>• Rods (10-702): driven full length, top at or below grade. If you hit rock, drive at an angle or lay it in a 600 mm trench.<br>• Grounding conductor size (10-812, Table 17): by the service size — typically #8 Cu for 100 A, #6 Cu for 200 A.<br>• Run it in one piece, no splices; protect it if #8 or smaller or where it can be damaged (10-806).<br>• Clamps approved for direct burial and accessible where above grade (10-906).<br>• Bond the neutral to ground at the main disconnect only (10-204, 10-210).<br>• Bond metal water and gas piping (10-406).<br><span class="muted" style="font-size:11.5px">From memory of the CEC — check the rule numbers and Table 17 in your code book; NSP and the inspector have the final say.</span></div>'+'<div class="muted" style="font-size:11.5px;margin-top:4px">Not to scale. Numbers from the NSPI Utility Service Requirements 2026 and bulletin B-06-302.1. NSP\'s own drawings are linked above.</div></div>'}
 function jobActWire(v){const po=SEC.hubPo;if(!po)return;const tab=jobTabFor(po);v.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>{const a=b.dataset.sact;if(!tab)return;if(a==='closejob'){closeCheck(po,tab);return}pbQ({op:'hook',p:{act:a,tab},lab:(a==='closejob'?'Close job: ':'Truck/Shop receipt: ')+tab});secRender()});v.querySelectorAll('[data-jact]').forEach(b=>b.onclick=()=>{const k=b.dataset.jact;
  if(k==='svc'){hrsSheet(po);return}
  if(k==='scan'){if(!tab){alert('This job has no price book tab yet, so parts can\'t be scanned to it.');return}SCAN.mode=SCAN.mode==='s2j'?'s2j':'t2j';SCAN.job=tab;SCAN.msg='';try{scanSave()}catch(e){}secShow('scan');window.scrollTo(0,0);return}
