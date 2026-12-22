@@ -1,5 +1,5 @@
 /* Stirling App offline cache: opens instantly from the phone, updates in the background */
-const C = 'stirling-v1';
+const C = 'stirling-v2';
 const SHELL = './';
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -26,9 +26,12 @@ self.addEventListener('fetch', e => {
       e.respondWith(fresh.catch(() => caches.match(SHELL)));
       return;
     }
-    e.respondWith(caches.match(SHELL).then(hit => {
-      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
-      return fresh;
+    // network first (3.5 s), saved copy if the signal is bad
+    e.respondWith(new Promise(res => {
+      let done = false;
+      const t = setTimeout(() => { caches.match(SHELL).then(h => { if (h && !done) { done = true; res(h); } }); }, 3500);
+      fresh.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } })
+        .catch(() => caches.match(SHELL).then(h => { if (!done) { done = true; clearTimeout(t); res(h || Response.error()); } }));
     }));
     return;
   }
