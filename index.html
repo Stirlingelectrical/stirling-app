@@ -2471,7 +2471,7 @@ function homeArrange(h){const g=h.querySelector('.homeGrid');if(!g)return;const 
      t.style.pointerEvents='none';const el=document.elementFromPoint(ev.clientX,ev.clientY);t.style.pointerEvents='';const o=el&&el.closest('[data-h]');if(!o||o===t||o.parentNode!==t.parentNode)return;const r=o.getBoundingClientRect();const after=(ev.clientY>r.top+r.height/2)||(ev.clientY>r.top&&ev.clientX>r.left+r.width/2);o.parentNode.insertBefore(t,after?o.nextSibling:o)};
     const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);t.style.opacity='';t.style.transform='';t.style.zIndex='';
      if(moved){save();return}
-     if(sel&&sel!==t&&sel.parentNode===t.parentNode){const a=sel,b=t,pa=a.nextSibling===b?b:a.nextSibling;b.parentNode.insertBefore(a,b);b.parentNode.insertBefore(b,pa);save();return}
+     if(sel&&sel!==t&&sel.parentNode===t.parentNode){const a=sel,b=t,ph=document.createElement('span');a.parentNode.insertBefore(ph,a);b.parentNode.insertBefore(a,b);ph.parentNode.insertBefore(b,ph);ph.remove();save();return}
      if(sel===t){sel.style.outline='2px dashed #1b5fa8';sel=null;return}
      if(sel)sel.style.outline='2px dashed #1b5fa8';sel=t;t.style.outline='4px solid #e8833a'};
     t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up)}})}
@@ -3478,7 +3478,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222032803';
+var APP_BUILD='20261222032959';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
