@@ -3654,7 +3654,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222114938';
+var APP_BUILD='20261222115113';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -4088,13 +4088,13 @@ function jpCust(po){try{const p=todoProjects().find(x=>String(x.po)===String(po)
 /* ---- job locations + arrival pop-up ---- */
 function jlAll(){try{return JSON.parse(localStorage.getItem('fpjobloc')||'{}')}catch(e){return {}}}
 function jlSet(po,g){const A=jlAll();const o=A[po];if(o&&o.n){const n=Math.min(o.n,9);A[po]={lat:(o.lat*n+g.lat)/(n+1),lng:(o.lng*n+g.lng)/(n+1),n:o.n+1}}else A[po]={lat:g.lat,lng:g.lng,n:1};try{localStorage.setItem('fpjobloc',JSON.stringify(A))}catch(e){}}
-function jlGeoAll(){try{return JSON.parse(localStorage.getItem('fpgeo')||'{}')}catch(e){return {}}}
+function jlGeoAll(){try{return JSON.parse(localStorage.getItem('fpgeo2')||'{}')}catch(e){return {}}}
 function jlAddr(po){try{const p=todoProjects().find(x=>String(x.po)===String(po));let a=p&&p.name&&String(p.name).includes(':')?String(p.name).split(':').slice(1).join(':').trim():'';if(!a){try{const P=(typeof pmtAll==='function'?pmtAll():[]).find(x=>String(x.po)===String(po)&&x.addr);if(P)a=P.addr}catch(e){}}return a}catch(e){return ''}}
-async function jlGeocode(addr){const q=async t=>{try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q='+encodeURIComponent(t));const j=await r.json();return j&&j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null}catch(e){return null}};
- const a=addr.replace(/\s+/g,' ').trim();const full=/nova scotia|,\s*ns\b/i.test(a)?a:a+', Nova Scotia';let g=await q(full);if(g)return Object.assign(g,{ok:'exact'});await new Promise(r=>setTimeout(r,1200));
+async function jlGeocode(addr){const q=async t=>{try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=ca&q='+encodeURIComponent(t));const j=await r.json();return j&&j[0]?{lat:+j[0].lat,lng:+j[0].lon,hn:!!(j[0].address&&j[0].address.house_number)}:null}catch(e){return null}};
+ const a=addr.replace(/\s+/g,' ').trim();const full=/nova scotia|,\s*ns\b/i.test(a)?a:a+', Nova Scotia';let g=await q(full);if(g)return Object.assign(g,{ok:g.hn?'exact':'street'});await new Promise(r=>setTimeout(r,1200));
  const noNum=full.replace(/^\s*\d+[a-z]?\s+/i,'');if(noNum!==full){g=await q(noNum);if(g)return Object.assign(g,{ok:'street'})}return null}
 var JLGEO_BUSY=false;
-async function jlGeoFill(pos){if(JLGEO_BUSY)return;JLGEO_BUSY=true;try{const G=jlGeoAll();for(const po of pos){const addr=jlAddr(po);if(!addr)continue;if(G[po]&&G[po].addr===addr)continue;const g=await jlGeocode(addr);G[po]=g?{lat:g.lat,lng:g.lng,ok:g.ok,addr}:{none:1,addr};try{localStorage.setItem('fpgeo',JSON.stringify(G))}catch(e){}await new Promise(r=>setTimeout(r,1200))}}finally{JLGEO_BUSY=false}}
+async function jlGeoFill(pos){if(JLGEO_BUSY)return;JLGEO_BUSY=true;try{const G=jlGeoAll();for(const po of pos){const addr=jlAddr(po);if(!addr)continue;if(G[po]&&G[po].addr===addr)continue;const g=await jlGeocode(addr);G[po]=g?{lat:g.lat,lng:g.lng,ok:g.ok,addr}:{none:1,addr};try{localStorage.setItem('fpgeo2',JSON.stringify(G))}catch(e){}await new Promise(r=>setTimeout(r,1200))}}finally{JLGEO_BUSY=false}}
 function jlWhere(po){const L=jlAll()[po];if(L&&L.n)return {lat:L.lat,lng:L.lng,r:200};const G=jlGeoAll()[po];if(G&&!G.none&&G.lat!=null)return {lat:G.lat,lng:G.lng,r:G.ok==='exact'?300:700};return null}
 function jlLearn(po){jpGps().then(g=>{if(g)jlSet(String(po),g)})}
 function jlDist(a,b){const R=6371000,r=x=>x*Math.PI/180;const dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
