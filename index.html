@@ -3654,7 +3654,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222114416';
+var APP_BUILD='20261222114526';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -4102,7 +4102,7 @@ async function arriveCheck(){if(ARRV_BUSY||document.hidden||document.getElementB
  d.querySelector('#arrGo').onclick=()=>{d.remove();hrsSheet(near.po)};
  d.querySelector('#arrJob').onclick=()=>{d.remove();try{SEC.hubPo=String(near.po);SEC.hubTab='over';secShow('jobs')}catch(e){}};
  d.querySelector('#arrNo').onclick=()=>{dis[near.po]=day;try{localStorage.setItem('fparrvno',JSON.stringify(dis))}catch(e){}d.remove()}}catch(e){ARRV_BUSY=false}}
-function mornFirst(){try{const day=new Date().toDateString();if(localStorage.getItem('fpmornday')===day)return;if(new Date().getHours()>=12)return;if(typeof CREW!=='undefined'&&CREW)return;if(SEC.cur&&SEC.cur!=='home')return;localStorage.setItem('fpmornday',day);secShow('morning')}catch(e){}}
+function mornFirst(){try{const day=new Date().toDateString();if(localStorage.getItem('fpmornday')===day)return;if(new Date().getHours()>=12)return;if(typeof CREW!=='undefined'&&CREW)return;localStorage.setItem('fpmornday',day);secShow('morning')}catch(e){}}
 setTimeout(()=>{mornFirst();setTimeout(arriveCheck,4000)},1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){mornFirst();setTimeout(arriveCheck,1500)}});
 setInterval(arriveCheck,4*60*1000);
