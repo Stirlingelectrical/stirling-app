@@ -3478,7 +3478,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222034425';
+var APP_BUILD='20261222034528';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
@@ -4288,13 +4288,14 @@ function calcWire(v){v.querySelectorAll('[data-calct]').forEach(b=>b.onclick=()=
  v.querySelectorAll('[data-pfdel]').forEach(b=>b.onclick=()=>{SEC.calc.pfrows.splice(+b.dataset.pfdel,1);if(!SEC.calc.pfrows.length)SEC.calc.pfrows.push({n:1,sz:'12',ins:'T90'});secRender()});
  const lp=v.querySelector('[data-ldpnl]');if(lp)lp.onclick=async()=>{const po=v.querySelector('#ldpj').value;SEC.calc.ldpo=po;let d=null;try{const s=await db.doc(pnlKey(po)).get();d=s.exists?s.data():null}catch(e){}if(!d||!(d.rows||[]).some(r=>r.l)){SEC.calc.ldmsg='No panel schedule saved for that job yet. Make one from the job\'s photos or the Panel schedule button.';SEC.calc.ldlist=[];secRender();return}
   const kw=(a,p)=>Math.round((+a||0)*0.8*((+p||1)>=2?240:120))/1000;let heat=0,ac=0,rng=0,ev=0,wh=0,oth=0;const L=[];
-  (d.rows||[]).forEach(r=>{const l=String(r.l||'').trim();if(!l)return;const lo=l.toLowerCase();const a=+r.a||0,p=+r.p||1;let what='Basic load (lights & plugs)';
+  const seen={};(d.rows||[]).forEach(r=>{const l=String(r.l||'').trim();if(!l)return;if((+r.p||1)>=2&&seen[(+r.n-2)+'|'+l.toLowerCase()])return;seen[r.n+'|'+l.toLowerCase()]=1;const lo=l.toLowerCase();const a=+r.a||0,p=+r.p||1;let what='Basic load (lights & plugs)';
    if(/heat pump|\bhp\b|a\/?c\b|air cond|mini.?split|ductless/.test(lo)){const k=kw(a,2);ac+=k;what='A/C / heat pump '+k+' kW'}
    else if(/heat|baseboard|\bbb\b|convector|furnace|plenum|in.?floor/.test(lo)){const k=kw(a,p);heat+=k;what='Heat '+k+' kW'}
    else if(/range|stove|oven|cook/.test(lo)){const k=a>50?kw(a,2):12;rng+=k;what='Range '+k+' kW'}
    else if(/\bev\b|car|charger|tesla/.test(lo)){const k=kw(a,2);ev+=k;what='EV '+k+' kW'}
    else if(/tankless|pool|hot tub|spa/.test(lo)){const k=kw(a,2);wh+=k;what='Tankless / pool '+k+' kW'}
    else if(/dryer/.test(lo)){oth+=5;what='Other 5 kW (dryer)'}
+   else if(/pump/.test(lo)){const k=a?kw(a,2):1.5;if(k>1.5){oth+=k;what='Other '+k+' kW (pump)'}else what='Pump — 1.5 kW or less, in the basic load'}
    else if(/water|hwt|hot water/.test(lo)){oth+=3;what='Other 3 kW (water tank)'}
    else if(/sub.?panel|feed|generator|gen panel|transfer/.test(lo)){what='Feeds another panel — not counted'}
    else if(/welder/.test(lo)){const k=kw(a,2);oth+=k;what='Other '+k+' kW (welder)'}
