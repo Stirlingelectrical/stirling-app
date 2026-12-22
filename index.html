@@ -2464,13 +2464,20 @@ function mornSave(){try{localStorage.setItem('fpmorn',JSON.stringify(MORN));loca
 function homeArrange(h){const g=h.querySelector('.homeGrid');if(!g)return;const tiles=[...g.querySelectorAll('[data-h]')];const keys=tiles.map(t=>t.dataset.h);
  const ord=HOMEORD.filter(k=>keys.includes(k)).concat(keys.filter(k=>!HOMEORD.includes(k)));
  ord.forEach(k=>{const t=tiles.find(x=>x.dataset.h===k);if(t)(t.parentNode&&t.parentNode.classList.contains('hGrp')?t.parentNode:g).appendChild(t)});
- if(HOMEARR){tiles.forEach(t=>{t.style.position='relative';t.style.outline='2px dashed #1b5fa8';const i=ord.indexOf(t.dataset.h);
-   const bar=document.createElement('div');bar.style.cssText='position:absolute;right:6px;top:6px;display:flex;gap:4px';
-   bar.innerHTML=(i>0?'<span data-mv="-1" style="background:#1b5fa8;color:#fff;border-radius:8px;padding:6px 12px;font-size:18px">◀</span>':'')+(i<ord.length-1?'<span data-mv="1" style="background:#1b5fa8;color:#fff;border-radius:8px;padding:6px 12px;font-size:18px">▶</span>':'');
-   t.appendChild(bar);t.onclick=e=>{const mv=e.target.closest('[data-mv]');if(!mv)return;const d=+mv.dataset.mv;const o=ord.slice();const a=o.indexOf(t.dataset.h),b=a+d;if(b<0||b>=o.length)return;[o[a],o[b]]=[o[b],o[a]];HOMEORD=o;mornSave();homeRender()}})}
+ if(HOMEARR){let sel=null;const save=()=>{HOMEORD=[...g.querySelectorAll('[data-h]')].map(x=>x.dataset.h);mornSave();homeRender()};
+  tiles.forEach(t=>{t.style.outline='2px dashed #1b5fa8';t.style.touchAction='none';t.style.cursor='grab';t.style.userSelect='none';t.onclick=e=>e.preventDefault();
+   t.onpointerdown=e=>{e.preventDefault();const sx=e.clientX,sy=e.clientY;let moved=false;try{t.setPointerCapture(e.pointerId)}catch(er){}
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<10)return;if(!moved){moved=true;t.style.opacity='.55';t.style.transform='scale(1.06)';t.style.zIndex='5'}
+     t.style.pointerEvents='none';const el=document.elementFromPoint(ev.clientX,ev.clientY);t.style.pointerEvents='';const o=el&&el.closest('[data-h]');if(!o||o===t||o.parentNode!==t.parentNode)return;const r=o.getBoundingClientRect();const after=(ev.clientY>r.top+r.height/2)||(ev.clientY>r.top&&ev.clientX>r.left+r.width/2);o.parentNode.insertBefore(t,after?o.nextSibling:o)};
+    const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);t.style.opacity='';t.style.transform='';t.style.zIndex='';
+     if(moved){save();return}
+     if(sel&&sel!==t&&sel.parentNode===t.parentNode){const a=sel,b=t,pa=a.nextSibling===b?b:a.nextSibling;b.parentNode.insertBefore(a,b);b.parentNode.insertBefore(b,pa);save();return}
+     if(sel===t){sel.style.outline='2px dashed #1b5fa8';sel=null;return}
+     if(sel)sel.style.outline='2px dashed #1b5fa8';sel=t;t.style.outline='4px solid #e8833a'};
+    t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up)}})}
  else tiles.forEach(b=>b.onclick=()=>secShow(b.dataset.h));
  const btn=document.createElement('button');btn.textContent=HOMEARR?'✓ Done arranging':'↕ Rearrange tiles';btn.style.cssText='margin:10px 0 0;padding:10px 14px;font-size:15px'+(HOMEARR?';background:#1b7f3b;color:#fff;font-weight:700':'');
- btn.onclick=()=>{HOMEARR=!HOMEARR;homeRender()};const bb=document.createElement('button');bb.textContent='⚙ Bottom bar';bb.style.cssText='margin:10px 0 0 8px;padding:10px 14px;font-size:15px';bb.onclick=bbarEdit;const sun=document.createElement('button');sun.id='sunBtn';sun.style.cssText='margin:10px 0 0 8px;padding:10px 14px;font-size:15px';sun.onclick=sunToggle;const row=document.createElement('div');row.className='hTools';row.append(btn);g.after(row);if(HOMEARR){const m=document.createElement('div');m.className='muted';m.style.fontSize='13px';m.textContent='Tap ◀ ▶ on a tile to move it. Tap Done when it looks right.';row.after(m)}}
+ btn.onclick=()=>{HOMEARR=!HOMEARR;homeRender()};const bb=document.createElement('button');bb.textContent='⚙ Bottom bar';bb.style.cssText='margin:10px 0 0 8px;padding:10px 14px;font-size:15px';bb.onclick=bbarEdit;const sun=document.createElement('button');sun.id='sunBtn';sun.style.cssText='margin:10px 0 0 8px;padding:10px 14px;font-size:15px';sun.onclick=sunToggle;const row=document.createElement('div');row.className='hTools';row.append(btn);g.after(row);if(HOMEARR){const m=document.createElement('div');m.className='muted';m.style.fontSize='13px';m.textContent='Hold and drag any tile to move it, or tap one tile then another to swap them. Tiles move within their group. Tap Done when it looks right.';row.after(m)}}
 function mornDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function mornTicks(){const k=mornDay();Object.keys(MORN.ticks).forEach(x=>{if(x!==k)delete MORN.ticks[x]});return MORN.ticks[k]=MORN.ticks[k]||{}}
 function mornResetDaily(){const k=mornDay();let ch=false;MORN.items.forEach(it=>{if(it.rep&&it.done&&it.doneDay!==k){it.done=false;ch=true}});if(ch)mornSave()}
@@ -3471,7 +3478,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261222032602';
+var APP_BUILD='20261222032803';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
 
