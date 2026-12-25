@@ -1,0 +1,302 @@
+package ca.stirlingelectrical.app;
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.location.Location;
+import android.os.Build;
+import android.content.ContentProviderOperation;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.CallLog;
+import android.provider.ContactsContract;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.util.ArrayList;
+
+@CapacitorPlugin(
+    name = "StirlingPhone",
+    permissions = {
+        @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS }),
+        @Permission(alias = "calls", strings = { Manifest.permission.READ_CALL_LOG }),
+        @Permission(alias = "sms", strings = { Manifest.permission.READ_SMS }),
+        @Permission(alias = "bt", strings = { "android.permission.BLUETOOTH_CONNECT" }),
+        @Permission(alias = "notify", strings = { "android.permission.POST_NOTIFICATIONS" }),
+        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "bglocation", strings = { "android.permission.ACCESS_BACKGROUND_LOCATION" })
+    }
+)
+public class StirlingPhone extends Plugin {
+
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("native", true);
+        r.put("version", 2);
+        call.resolve(r);
+    }
+
+    // ---- save a contact straight into the phone ----
+    @PluginMethod
+    public void saveContact(PluginCall call) {
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            requestPermissionForAlias("contacts", call, "contactsDone");
+            return;
+        }
+        doSave(call);
+    }
+
+    @PermissionCallback
+    private void contactsDone(PluginCall call) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) doSave(call);
+        else call.reject("Contacts permission was not allowed");
+    }
+
+    private void doSave(PluginCall call) {
+        String name = call.getString("name", "");
+        String phone = call.getString("phone", "");
+        String email = call.getString("email", "");
+        String note = call.getString("note", "");
+        try {
+            ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+            ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+            ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name).build());
+            if (phone != null && phone.length() > 0) {
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                    .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, phone)
+                    .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE).build());
+            }
+            if (email != null && email.length() > 0) {
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+                    .withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, email)
+                    .withValue(ContactsContract.CommonDataKinds.Email.TYPE, ContactsContract.CommonDataKinds.Email.TYPE_WORK).build());
+            }
+            if (note != null && note.length() > 0) {
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE)
+                    .withValue(ContactsContract.CommonDataKinds.Note.NOTE, note).build());
+            }
+            getContext().getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
+            JSObject r = new JSObject();
+            r.put("saved", true);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Could not save the contact: " + e.getMessage());
+        }
+    }
+
+    private String contactName(String number) {
+        if (number == null || number.length() == 0) return "";
+        if (getPermissionState("contacts") != PermissionState.GRANTED) return "";
+        Cursor c = null;
+        try {
+            Uri u = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number));
+            c = getContext().getContentResolver().query(u, new String[] { ContactsContract.PhoneLookup.DISPLAY_NAME }, null, null, null);
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception e) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return "";
+    }
+
+    // ---- recent calls ----
+    @PluginMethod
+    public void recentCalls(PluginCall call) {
+        if (getPermissionState("calls") != PermissionState.GRANTED) {
+            requestPermissionForAlias("calls", call, "callsDone");
+            return;
+        }
+        doCalls(call);
+    }
+
+    @PermissionCallback
+    private void callsDone(PluginCall call) {
+        if (getPermissionState("calls") == PermissionState.GRANTED) doCalls(call);
+        else call.reject("Call log permission was not allowed");
+    }
+
+    private void doCalls(PluginCall call) {
+        int limit = call.getInt("limit", 40);
+        JSArray out = new JSArray();
+        Cursor c = null;
+        try {
+            c = getContext().getContentResolver().query(CallLog.Calls.CONTENT_URI,
+                new String[] { CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.DURATION },
+                null, null, CallLog.Calls.DATE + " DESC");
+            int n = 0;
+            while (c != null && c.moveToNext() && n < limit) {
+                JSObject o = new JSObject();
+                o.put("number", c.getString(0));
+                o.put("name", c.getString(1) == null ? "" : c.getString(1));
+                o.put("date", c.getLong(2));
+                o.put("type", c.getInt(3));
+                o.put("duration", c.getLong(4));
+                out.put(o);
+                n++;
+            }
+        } catch (Exception e) {
+            call.reject("Could not read calls: " + e.getMessage());
+            return;
+        } finally {
+            if (c != null) c.close();
+        }
+        JSObject r = new JSObject();
+        r.put("calls", out);
+        call.resolve(r);
+    }
+
+    // ---- recent texts (inbox) ----
+    @PluginMethod
+    public void recentTexts(PluginCall call) {
+        if (getPermissionState("sms") != PermissionState.GRANTED) {
+            requestPermissionForAlias("sms", call, "smsDone");
+            return;
+        }
+        doTexts(call);
+    }
+
+    @PermissionCallback
+    private void smsDone(PluginCall call) {
+        if (getPermissionState("sms") == PermissionState.GRANTED) doTexts(call);
+        else call.reject("Text message permission was not allowed");
+    }
+
+    private void doTexts(PluginCall call) {
+        int limit = call.getInt("limit", 40);
+        JSArray out = new JSArray();
+        Cursor c = null;
+        try {
+            c = getContext().getContentResolver().query(Uri.parse("content://sms/inbox"),
+                new String[] { "address", "body", "date" }, null, null, "date DESC");
+            int n = 0;
+            while (c != null && c.moveToNext() && n < limit) {
+                JSObject o = new JSObject();
+                String a = c.getString(0);
+                o.put("number", a);
+                o.put("body", c.getString(1));
+                o.put("date", c.getLong(2));
+                o.put("name", contactName(a));
+                out.put(o);
+                n++;
+            }
+        } catch (Exception e) {
+            call.reject("Could not read texts: " + e.getMessage());
+            return;
+        } finally {
+            if (c != null) c.close();
+        }
+        JSObject r = new JSObject();
+        r.put("texts", out);
+        call.resolve(r);
+    }
+
+    private SharedPreferences prefs() { return getContext().getSharedPreferences("stirling", 0); }
+
+    // ---- open another app (QuickBooks Time) ----
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        String pkg = call.getString("pkg", TruckReceiver.QBT);
+        Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) { call.reject("not installed"); return; }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i);
+        call.resolve();
+    }
+
+    // ---- truck Bluetooth + home spot ----
+    @PluginMethod
+    public void clockSettings(PluginCall call) {
+        SharedPreferences p = prefs();
+        JSObject r = new JSObject();
+        r.put("truck", p.getString("truck", ""));
+        float hl = p.getFloat("homeLat", 999f);
+        r.put("home", hl < 900f);
+        r.put("bt", Build.VERSION.SDK_INT < 31 || getPermissionState("bt") == PermissionState.GRANTED);
+        r.put("notify", Build.VERSION.SDK_INT < 33 || getPermissionState("notify") == PermissionState.GRANTED);
+        r.put("location", getPermissionState("location") == PermissionState.GRANTED);
+        r.put("bglocation", Build.VERSION.SDK_INT < 29 || getPermissionState("bglocation") == PermissionState.GRANTED);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void askPermission(PluginCall call) {
+        String a = call.getString("alias", "bt");
+        if (getPermissionState(a) == PermissionState.GRANTED) { call.resolve(); return; }
+        requestPermissionForAlias(a, call, "askDone");
+    }
+
+    @PermissionCallback
+    private void askDone(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("granted", getPermissionState(call.getString("alias", "bt")) == PermissionState.GRANTED);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void pairedDevices(PluginCall call) {
+        JSArray out = new JSArray();
+        try {
+            BluetoothManager bm = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter ad = bm.getAdapter();
+            if (ad != null) {
+                for (BluetoothDevice d : ad.getBondedDevices()) {
+                    JSObject o = new JSObject();
+                    o.put("name", d.getName() == null ? d.getAddress() : d.getName());
+                    o.put("address", d.getAddress());
+                    out.put(o);
+                }
+            }
+        } catch (SecurityException e) {
+            call.reject("Bluetooth permission was not allowed");
+            return;
+        } catch (Exception e) {
+            call.reject("Could not read Bluetooth devices: " + e.getMessage());
+            return;
+        }
+        JSObject r = new JSObject();
+        r.put("devices", out);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void setTruck(PluginCall call) {
+        prefs().edit().putString("truck", call.getString("name", "")).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setHome(PluginCall call) {
+        Double lat = call.getDouble("lat"), lng = call.getDouble("lng");
+        if (lat == null || lng == null) { prefs().edit().remove("homeLat").remove("homeLng").apply(); call.resolve(); return; }
+        prefs().edit().putFloat("homeLat", lat.floatValue()).putFloat("homeLng", lng.floatValue()).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void testNotify(PluginCall call) {
+        TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to open QuickBooks Time");
+        call.resolve();
+    }
+}
