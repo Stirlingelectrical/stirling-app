@@ -354,7 +354,7 @@ public class StirlingPhone extends Plugin {
 
     @PluginMethod
     public void testNotify(PluginCall call) {
-        TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to open QuickBooks Time");
+        TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to open Workforce");
         call.resolve();
     }
 

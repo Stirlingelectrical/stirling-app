@@ -43,7 +43,7 @@ public class TruckReceiver extends BroadcastReceiver {
                 long last = p.getLong("lastIn", 0);
                 if (now - last < 90L * 60 * 1000) return;
                 p.edit().putLong("lastIn", now).apply();
-                notifyQbt(ctx, 1, "🚚 In the truck", "Tap to clock in on QuickBooks Time");
+                notifyQbt(ctx, 1, "🚚 In the truck", "Tap to clock in on Workforce");
             } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a)) {
                 float hl = p.getFloat("homeLat", 999f), hg = p.getFloat("homeLng", 999f);
                 if (hl > 900f) return;
@@ -55,7 +55,7 @@ public class TruckReceiver extends BroadcastReceiver {
                 long last = p.getLong("lastOut", 0);
                 if (now - last < 90L * 60 * 1000) return;
                 p.edit().putLong("lastOut", now).apply();
-                notifyQbt(ctx, 2, "🏠 You're home", "Tap to clock out on QuickBooks Time");
+                notifyQbt(ctx, 2, "🏠 You're home", "Tap to clock out on Workforce");
             }
         } catch (Exception e) {
         }
