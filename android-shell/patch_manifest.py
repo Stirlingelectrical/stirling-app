@@ -13,6 +13,14 @@ rcv='''        <receiver android:name=".TruckReceiver" android:exported="true">
             </intent-filter>
         </receiver>
 '''
+rcv+='''        <receiver android:name=".GeofenceReceiver" android:exported="false" />
+        <activity-alias android:name=".WallCam" android:targetActivity=".MainActivity" android:label="Wall cam" android:exported="true" android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+'''
 s=s.replace('</application>',rcv+'    </application>')
 open(p,'w').write(s)
 print(s)

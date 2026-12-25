@@ -9,6 +9,17 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
 import android.os.Build;
+import android.app.PendingIntent;
+import android.content.pm.PackageInfo;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import com.google.android.gms.location.Geofence;
+import com.google.android.gms.location.GeofencingClient;
+import com.google.android.gms.location.GeofencingRequest;
+import com.google.android.gms.location.LocationServices;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.List;
 import android.content.ContentProviderOperation;
 import android.database.Cursor;
 import android.net.Uri;
@@ -43,7 +54,11 @@ public class StirlingPhone extends Plugin {
     public void info(PluginCall call) {
         JSObject r = new JSObject();
         r.put("native", true);
-        r.put("version", 2);
+        r.put("version", 3);
+        try {
+            PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            r.put("versionCode", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+        } catch (Exception e) {}
         call.resolve(r);
     }
 
@@ -298,5 +313,83 @@ public class StirlingPhone extends Plugin {
     public void testNotify(PluginCall call) {
         TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to open QuickBooks Time");
         call.resolve();
+    }
+
+    // ---- which days to remind (booked days, minus holidays) ----
+    @PluginMethod
+    public void setWorkDays(PluginCall call) {
+        prefs().edit().putString("workdays", call.getString("days", "")).putString("holidays", call.getString("holidays", "")).apply();
+        call.resolve();
+    }
+
+    // ---- flashlight, any lens ----
+    @PluginMethod
+    public void torch(PluginCall call) {
+        boolean on = call.getBoolean("on", true);
+        try {
+            CameraManager cm = (CameraManager) getContext().getSystemService(Context.CAMERA_SERVICE);
+            String best = null;
+            for (String id : cm.getCameraIdList()) {
+                CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                Boolean fl = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer face = c.get(CameraCharacteristics.LENS_FACING);
+                if (fl != null && fl && face != null && face == CameraCharacteristics.LENS_FACING_BACK) { best = id; break; }
+            }
+            if (best == null) { call.reject("no flash"); return; }
+            cm.setTorchMode(best, on);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Light: " + e.getMessage());
+        }
+    }
+
+    // ---- open a web link outside the app (downloads) ----
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url", "")));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    // ---- job site geofences: "you're at the job" even with the app closed ----
+    @PluginMethod
+    public void setJobSites(PluginCall call) {
+        if (getPermissionState("location") != PermissionState.GRANTED) { call.reject("location"); return; }
+        try {
+            JSArray arr = call.getArray("sites");
+            GeofencingClient gc = LocationServices.getGeofencingClient(getContext());
+            Intent it = new Intent(getContext(), GeofenceReceiver.class);
+            int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent pi = PendingIntent.getBroadcast(getContext(), 77, it, fl);
+            gc.removeGeofences(pi);
+            if (arr == null || arr.length() == 0) { call.resolve(); return; }
+            GeofencingRequest.Builder b = new GeofencingRequest.Builder().setInitialTrigger(0);
+            SharedPreferences.Editor ed = prefs().edit();
+            int n = 0;
+            for (int k = 0; k < arr.length() && n < 90; k++) {
+                JSONObject o = arr.getJSONObject(k);
+                String id = o.optString("id", "");
+                if (id.length() == 0) continue;
+                ed.putString("site_" + id, o.optString("name", id));
+                b.addGeofence(new Geofence.Builder().setRequestId(id)
+                    .setCircularRegion(o.getDouble("lat"), o.getDouble("lng"), (float) o.optDouble("r", 150))
+                    .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                    .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER).build());
+                n++;
+            }
+            ed.apply();
+            if (n == 0) { call.resolve(); return; }
+            final int count = n;
+            gc.addGeofences(b.build(), pi)
+                .addOnSuccessListener(v -> { JSObject r = new JSObject(); r.put("count", count); call.resolve(r); })
+                .addOnFailureListener(e -> call.reject("Geofence: " + e.getMessage()));
+        } catch (SecurityException e) {
+            call.reject("location");
+        } catch (Exception e) {
+            call.reject("Geofence: " + e.getMessage());
+        }
     }
 }

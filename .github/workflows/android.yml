@@ -26,6 +26,7 @@ jobs:
           cp native/*.java android/app/src/main/java/ca/stirlingelectrical/app/
           npx cap sync android
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/^dependencies {/dependencies {\n    implementation 'com.google.android.gms:play-services-location:21.3.0'/" android/app/build.gradle
       - name: Build the install file
         working-directory: android-shell/android
         run: |
@@ -36,9 +37,10 @@ jobs:
         run: |
           mkdir -p apk
           cp android-shell/android/app/build/outputs/apk/debug/app-debug.apk apk/stirling.apk
+          echo "{\"code\":${{ github.run_number }}}" > apk/version.json
           git config user.name "Stirlingelectrical"
           git config user.email "kstirlingelectrical@gmail.com"
-          git add apk/stirling.apk
+          git add apk/stirling.apk apk/version.json
           git commit -m "Android install file" || exit 0
           git pull --rebase || true
           git push

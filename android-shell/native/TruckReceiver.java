@@ -15,6 +15,9 @@ import android.location.LocationManager;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class TruckReceiver extends BroadcastReceiver {
     static final String QBT = "com.tsheets.android.hammerhead";
@@ -25,6 +28,7 @@ public class TruckReceiver extends BroadcastReceiver {
             SharedPreferences p = ctx.getSharedPreferences("stirling", 0);
             String truck = p.getString("truck", "");
             if (truck.length() == 0) return;
+            if (!okToday(ctx)) return;
             BluetoothDevice d = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
             if (d == null) return;
             String name = "";
@@ -55,6 +59,16 @@ public class TruckReceiver extends BroadcastReceiver {
             }
         } catch (Exception e) {
         }
+    }
+
+    static boolean okToday(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences("stirling", 0);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String hol = "," + p.getString("holidays", "") + ",";
+        if (hol.contains("," + today + ",")) return false;
+        if (!p.contains("workdays")) return true;
+        String wd = "," + p.getString("workdays", "") + ",";
+        return wd.contains("," + today + ",");
     }
 
     static Location lastLocation(Context ctx) {
