@@ -43,7 +43,7 @@ public class TruckReceiver extends BroadcastReceiver {
                 long last = p.getLong("lastIn", 0);
                 if (now - last < 90L * 60 * 1000) return;
                 p.edit().putLong("lastIn", now).apply();
-                notifyQbt(ctx, 1, "🚚 In the truck", "Tap to clock in on Workforce");
+                notifyQbt(ctx, 1, "🚚 In the truck", "Tap to clock in");
             } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a)) {
                 float hl = p.getFloat("homeLat", 999f), hg = p.getFloat("homeLng", 999f);
                 if (hl > 900f) return;
@@ -55,7 +55,7 @@ public class TruckReceiver extends BroadcastReceiver {
                 long last = p.getLong("lastOut", 0);
                 if (now - last < 90L * 60 * 1000) return;
                 p.edit().putLong("lastOut", now).apply();
-                notifyQbt(ctx, 2, "🏠 You're home", "Tap to clock out on Workforce");
+                notifyQbt(ctx, 2, "🏠 You're home", "Tap to clock out");
             }
         } catch (Exception e) {
         }
@@ -92,9 +92,9 @@ public class TruckReceiver extends BroadcastReceiver {
             NotificationChannel ch = new NotificationChannel("clock", "Clock in / out", NotificationManager.IMPORTANCE_HIGH);
             nm.createNotificationChannel(ch);
         }
-        Intent open = ctx.getPackageManager().getLaunchIntentForPackage(QBT);
-        if (open == null) open = new Intent(ctx, MainActivity.class);
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.getSharedPreferences("stirling", 0).edit().putString("pending", id == 2 ? "clockout" : "clockin").apply();
+        Intent open = new Intent(ctx, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, "clock")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)

@@ -20,6 +20,9 @@ import com.google.android.gms.location.LocationServices;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.List;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import android.content.ContentProviderOperation;
 import android.database.Cursor;
 import android.net.Uri;
@@ -354,7 +357,7 @@ public class StirlingPhone extends Plugin {
 
     @PluginMethod
     public void testNotify(PluginCall call) {
-        TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to open Workforce");
+        TruckReceiver.notifyQbt(getContext(), 3, "🚚 Test", "Tap to clock in");
         call.resolve();
     }
 
@@ -434,5 +437,61 @@ public class StirlingPhone extends Plugin {
         } catch (Exception e) {
             call.reject("Geofence: " + e.getMessage());
         }
+    }
+
+    // ---- time clock: route trail while clocked in ----
+    @PluginMethod
+    public void startTracking(PluginCall call) {
+        if (getPermissionState("location") != PermissionState.GRANTED) { call.reject("location"); return; }
+        Intent i = new Intent(getContext(), TrackService.class);
+        i.putExtra("label", call.getString("label", ""));
+        prefs().edit().putBoolean("tracking", true).apply();
+        if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i); else getContext().startService(i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopTracking(PluginCall call) {
+        prefs().edit().putBoolean("tracking", false).apply();
+        getContext().stopService(new Intent(getContext(), TrackService.class));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getTrack(PluginCall call) {
+        String day = call.getString("day", TrackService.today());
+        JSArray out = new JSArray();
+        File f = TrackService.dayFile(getContext(), day);
+        if (f.exists()) {
+            try {
+                BufferedReader r = new BufferedReader(new FileReader(f));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    String[] p = line.split(",");
+                    if (p.length < 3) continue;
+                    JSArray pt = new JSArray();
+                    pt.put(Long.parseLong(p[0]));
+                    pt.put(Double.parseDouble(p[1]));
+                    pt.put(Double.parseDouble(p[2]));
+                    pt.put(p.length > 3 ? Integer.parseInt(p[3]) : 0);
+                    out.put(pt);
+                }
+                r.close();
+            } catch (Exception e) {}
+        }
+        JSObject res = new JSObject();
+        res.put("points", out);
+        res.put("tracking", prefs().getBoolean("tracking", false));
+        call.resolve(res);
+    }
+
+    // a pop-up tap can ask the app to open the clock
+    @PluginMethod
+    public void takePending(PluginCall call) {
+        String p = prefs().getString("pending", "");
+        prefs().edit().remove("pending").apply();
+        JSObject r = new JSObject();
+        r.put("action", p);
+        call.resolve(r);
     }
 }

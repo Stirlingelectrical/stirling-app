@@ -25,7 +25,7 @@ public class GeofenceReceiver extends BroadcastReceiver {
             long last = p.getLong("siteAt_" + id, 0);
             if (now - last < 6L * 3600 * 1000) return;
             p.edit().putLong("siteAt_" + id, now).apply();
-            TruckReceiver.notifyQbt(ctx, 10 + (Math.abs(id.hashCode()) % 1000), "📍 At " + name, "Tap to clock in on Workforce");
+            TruckReceiver.notifyQbt(ctx, 10 + (Math.abs(id.hashCode()) % 1000), "📍 At " + name, "Tap to clock in");
         } catch (Exception e) {
         }
     }
