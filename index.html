@@ -3866,7 +3866,7 @@ function scanSvcSel(attr,v){const S=scanSvcs();return '<select '+attr+' style="p
 
 
 /* ---------- Update check: GitHub keeps the old page for up to 10 min; look for a newer build and offer to load it ---------- */
-var APP_BUILD='20261225004150';
+var APP_BUILD='20261225004426';
 var APPUPD_AT=0;function appUpdCheck(){if(!/^https:/.test(location.href)||document.hidden)return;if(document.getElementById('jaDlg')||document.getElementById('jcDlg')||document.getElementById('wvDlg')&&document.getElementById('wvDlg').style.display==='flex')return;if(Date.now()-APPUPD_AT<8000)return;APPUPD_AT=Date.now();const base=location.pathname.replace(/[^\/]*$/,'');fetch(base+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{const b=(String(v).match(/\d{14}/)||[''])[0];return b?"APP_BUILD='"+b+"'":fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text())}).then(t=>{const m=t.match(/APP_BUILD='(\d{14})'/);if(m&&m[1]>APP_BUILD&&!document.getElementById('appUpd')){const d=document.createElement('div');d.id='appUpd';d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:99999;background:#1b7f3b;color:#fff;padding:14px;border-radius:12px;font:600 17px system-ui;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';d.textContent='New version of the app — tap to update';d.onclick=()=>{if(document.getElementById('jaDlg'))return;d.textContent='Updating…';const go=()=>location.replace(location.pathname+'?v='+m[1]);fetch(location.pathname,{cache:'reload'}).then(go,go);setTimeout(go,4000)};try{fetch(location.pathname,{cache:'reload'}).catch(()=>{})}catch(e){}document.body.appendChild(d)}}).catch(()=>{})}
 try{if('serviceWorker' in navigator&&/^https:/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 setTimeout(appUpdCheck,1500);setInterval(appUpdCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)appUpdCheck()});window.addEventListener('focus',appUpdCheck);window.addEventListener('pageshow',appUpdCheck);window.addEventListener('online',appUpdCheck);
@@ -5231,6 +5231,20 @@ try{uiRestore()}catch(e){console.log('ui',e)}
  const eo=document.createElement('div');eo.className='row';eo.style.margin='6px 0';eo.innerHTML='<button id="accAll" style="font-size:12px">Open all</button><button id="accNone" style="font-size:12px">Close all</button>';side.insertBefore(eo,side.firstChild);
  const all=o=>side.querySelectorAll('h3.acc').forEach(h=>{if(h.classList.contains('open')!==o)h.click()});
  document.getElementById('accAll').onclick=()=>all(true);document.getElementById('accNone').onclick=()=>all(false)})();
+/* ---------- open every screen at the top; Back returns to where you were ---------- */
+var SCRK='',SCRM={};
+(function(){const o=secRender;secRender=function(){const sv=document.getElementById('secView');const k=[SEC.cur,SEC.hubPo||'',SEC.hubTab||'',SEC.custView||'',SEC.hubEst||'',SEC.jobTab||'',SEC.stage||'',SEC.calcT||'',SEC.nspT||''].join('|');if(sv&&SCRK)SCRM[SCRK]=sv.scrollTop;const r=o.apply(this,arguments);if(sv&&k!==SCRK){const back=typeof NAVBACK!=='undefined'&&NAVBACK;const y=back&&SCRM[k]!=null?SCRM[k]:0;sv.scrollTop=y;requestAnimationFrame(()=>{sv.scrollTop=y});SCRK=k}return r}})();
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-scanpermit],[data-jptakepo]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.jptakepo!=null){jpTake({po:b.dataset.jptakepo||undefined});return}jpTake({po:b.dataset.scanpermit||undefined,tag:'Permit'})},true);
+
+/* ---------- Recently opened jobs + customers on the home screen ---------- */
+var RECENT=[];try{RECENT=JSON.parse(localStorage.getItem('fprecent')||'[]')||[]}catch(e){}
+function recentAdd(x){const k=x.t+':'+(x.po||x.n);RECENT=RECENT.filter(r=>r.t+':'+(r.po||r.n)!==k);RECENT.unshift(Object.assign({at:Date.now()},x));RECENT=RECENT.slice(0,8);try{localStorage.setItem('fprecent',JSON.stringify(RECENT))}catch(e){}}
+function recentHtml(){try{if(!RECENT.length)return '';const nm=po=>{try{const p=todoProjects().find(x=>String(x.po)===String(po));return p?String(p.name||'').split(':')[0]:''}catch(e){return ''}};
+ return '<div style="max-width:900px;margin:0 auto 10px"><div class="hGrpT" style="margin:4px 4px 6px">Recent</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">'+RECENT.map(r=>r.t==='job'?'<button data-rjob="'+esc(r.po)+'" style="flex:none;display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:12px;font-weight:700"><span class="cuPo">'+esc(r.po)+'</span>'+esc(nm(r.po)||'Job')+'</button>':'<button data-hubcust="'+esc(r.n)+'" style="flex:none;display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:12px;font-weight:700">👤 '+esc(r.n)+'</button>').join('')+'</div></div>'}catch(e){return ''}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rjob]');if(!b)return;e.preventDefault();e.stopPropagation();SEC.hubFrom='';SEC.hubPo=String(b.dataset.rjob);SEC.hubTab='over';secShow('jobs')},true);
+(function(){const o=secRender;secRender=function(){const r=o.apply(this,arguments);try{if(SEC.cur==='jobs'&&SEC.hubPo)recentAdd({t:'job',po:String(SEC.hubPo)});else if(SEC.cur==='cust'&&SEC.custView)recentAdd({t:'cust',n:SEC.custView})}catch(e){}return r}})();
+
 })();
 </script>
 </body>
@@ -5248,18 +5262,4 @@ try{uiRestore()}catch(e){console.log('ui',e)}
  document.addEventListener('touchend',()=>{if(y0!=null&&pull>=110){if(ind)ind.textContent='↻ Getting the newest version…';const u=location.pathname+'?v='+Date.now()+location.hash;setTimeout(()=>location.replace(u),150)}else hide();y0=null;pull=0},{passive:true});
 })();
 </script>
-<script>(function(){function tc(){try{var d=document.documentElement.classList.contains('dark');var m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}m.content=d?'#1f2328':'#eef3f7'}catch(e){}}tc();try{new MutationObserver(tc).observe(document.documentElement,{attributes:true,attributeFilter:['class']})}catch(e){}document.addEventListener('DOMContentLoaded',tc)})();
-/* ---------- open every screen at the top; Back returns to where you were ---------- */
-var SCRK='',SCRM={};
-(function(){const o=secRender;secRender=function(){const sv=document.getElementById('secView');const k=[SEC.cur,SEC.hubPo||'',SEC.hubTab||'',SEC.custView||'',SEC.hubEst||'',SEC.jobTab||'',SEC.stage||'',SEC.calcT||'',SEC.nspT||''].join('|');if(sv&&SCRK)SCRM[SCRK]=sv.scrollTop;const r=o.apply(this,arguments);if(sv&&k!==SCRK){const back=typeof NAVBACK!=='undefined'&&NAVBACK;const y=back&&SCRM[k]!=null?SCRM[k]:0;sv.scrollTop=y;requestAnimationFrame(()=>{sv.scrollTop=y});SCRK=k}return r}})();
-
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-scanpermit],[data-jptakepo]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.jptakepo!=null){jpTake({po:b.dataset.jptakepo||undefined});return}jpTake({po:b.dataset.scanpermit||undefined,tag:'Permit'})},true);
-
-/* ---------- Recently opened jobs + customers on the home screen ---------- */
-var RECENT=[];try{RECENT=JSON.parse(localStorage.getItem('fprecent')||'[]')||[]}catch(e){}
-function recentAdd(x){const k=x.t+':'+(x.po||x.n);RECENT=RECENT.filter(r=>r.t+':'+(r.po||r.n)!==k);RECENT.unshift(Object.assign({at:Date.now()},x));RECENT=RECENT.slice(0,8);try{localStorage.setItem('fprecent',JSON.stringify(RECENT))}catch(e){}}
-function recentHtml(){try{if(!RECENT.length)return '';const nm=po=>{try{const p=todoProjects().find(x=>String(x.po)===String(po));return p?String(p.name||'').split(':')[0]:''}catch(e){return ''}};
- return '<div style="max-width:900px;margin:0 auto 10px"><div class="hGrpT" style="margin:4px 4px 6px">Recent</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">'+RECENT.map(r=>r.t==='job'?'<button data-rjob="'+esc(r.po)+'" style="flex:none;display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:12px;font-weight:700"><span class="cuPo">'+esc(r.po)+'</span>'+esc(nm(r.po)||'Job')+'</button>':'<button data-hubcust="'+esc(r.n)+'" style="flex:none;display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:12px;font-weight:700">👤 '+esc(r.n)+'</button>').join('')+'</div></div>'}catch(e){return ''}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rjob]');if(!b)return;e.preventDefault();e.stopPropagation();SEC.hubFrom='';SEC.hubPo=String(b.dataset.rjob);SEC.hubTab='over';secShow('jobs')},true);
-(function(){const o=secRender;secRender=function(){const r=o.apply(this,arguments);try{if(SEC.cur==='jobs'&&SEC.hubPo)recentAdd({t:'job',po:String(SEC.hubPo)});else if(SEC.cur==='cust'&&SEC.custView)recentAdd({t:'cust',n:SEC.custView})}catch(e){}return r}})();
-</script></body></html>
+<script>(function(){function tc(){try{var d=document.documentElement.classList.contains('dark');var m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}m.content=d?'#1f2328':'#eef3f7'}catch(e){}}tc();try{new MutationObserver(tc).observe(document.documentElement,{attributes:true,attributeFilter:['class']})}catch(e){}document.addEventListener('DOMContentLoaded',tc)})();</script></body></html>
