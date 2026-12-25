@@ -84,10 +84,23 @@ public class StirlingPhone extends Plugin {
         String email = call.getString("email", "");
         String note = call.getString("note", "");
         try {
+            String group = call.getString("group", "");
+            String[] acct = new String[] { null, null };
+            long gid = -1;
+            if (group != null && group.length() > 0) {
+                long[] g = findGroup(group, acct);
+                gid = g[0];
+            }
             ArrayList<ContentProviderOperation> ops = new ArrayList<>();
             ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, acct[1])
+                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, acct[0]).build());
+            if (gid > 0) {
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE)
+                    .withValue(ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID, gid).build());
+            }
             ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
                 .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
                 .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
@@ -119,6 +132,36 @@ public class StirlingPhone extends Plugin {
         } catch (Exception e) {
             call.reject("Could not save the contact: " + e.getMessage());
         }
+    }
+
+    // find the "Customers" group (label); make it if needed, in the same account as your other labels
+    private long[] findGroup(String title, String[] acct) {
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        Cursor c = null;
+        String bestName = null, bestType = null;
+        try {
+            c = cr.query(ContactsContract.Groups.CONTENT_URI,
+                new String[] { ContactsContract.Groups._ID, ContactsContract.Groups.TITLE, ContactsContract.Groups.ACCOUNT_NAME, ContactsContract.Groups.ACCOUNT_TYPE, ContactsContract.Groups.DELETED },
+                null, null, null);
+            while (c != null && c.moveToNext()) {
+                if (c.getInt(4) != 0) continue;
+                String t = c.getString(1), an = c.getString(2), at = c.getString(3);
+                if (title.equalsIgnoreCase(t)) { acct[0] = an; acct[1] = at; return new long[] { c.getLong(0) }; }
+                if (at != null && (bestType == null || at.equals("com.google"))) { bestName = an; bestType = at; }
+            }
+        } catch (Exception e) {
+        } finally { if (c != null) c.close(); }
+        try {
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(ContactsContract.Groups.TITLE, title);
+            v.put(ContactsContract.Groups.GROUP_VISIBLE, 1);
+            v.put(ContactsContract.Groups.ACCOUNT_NAME, bestName);
+            v.put(ContactsContract.Groups.ACCOUNT_TYPE, bestType);
+            Uri u = cr.insert(ContactsContract.Groups.CONTENT_URI, v);
+            acct[0] = bestName; acct[1] = bestType;
+            if (u != null) return new long[] { android.content.ContentUris.parseId(u) };
+        } catch (Exception e) {}
+        return new long[] { -1 };
     }
 
     private String contactName(String number) {
