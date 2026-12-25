@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -17,6 +19,15 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StirlingPhone.class);
         super.onCreate(savedInstanceState);
+        // Back gesture: step back inside the app (closes cameras and pop-ups) instead of leaving it
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView w = getBridge() != null ? getBridge().getWebView() : null;
+                if (w != null && w.canGoBack()) w.goBack();
+                else moveTaskToBack(true);
+            }
+        });
         handle(getIntent());
     }
 
