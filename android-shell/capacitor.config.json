@@ -1,0 +1,11 @@
+{
+  "appId": "ca.stirlingelectrical.app",
+  "appName": "Stirling",
+  "webDir": "www",
+  "server": {
+    "url": "https://stirlingelectrical.github.io/stirling-app/",
+    "cleartext": false,
+    "allowNavigation": ["stirlingelectrical.github.io", "script.google.com", "*.googleusercontent.com"]
+  },
+  "android": { "allowMixedContent": false }
+}
