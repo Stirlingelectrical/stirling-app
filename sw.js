@@ -6,12 +6,29 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.add(new Request(SHELL, { cache: 'reload' })).catch(() => {})));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== 'stirling-share').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 function isShell(req, url) {
   if (req.mode === 'navigate') return true;
   return url.origin === location.origin && /\/stirling-app\/(index\.html)?$/.test(url.pathname);
 }
+// Shared from another app (Share > Stirling): keep it, then open the app to make a new lead
+self.addEventListener('fetch', e => {
+  const req = e.request; const url = new URL(req.url);
+  if (req.method !== 'POST' || !url.pathname.endsWith('/share-target')) return;
+  e.respondWith((async () => {
+    const o = {};
+    try {
+      const f = await req.formData();
+      o.title = f.get('title') || ''; o.text = f.get('text') || ''; o.url = f.get('url') || '';
+      const fl = f.getAll('file').filter(x => x && typeof x.text === 'function');
+      o.files = []; for (const x of fl) { try { o.files.push(await x.text()); } catch (er) {} }
+    } catch (er) {}
+    const c = await caches.open('stirling-share');
+    await c.put('./share-data', new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
+    return Response.redirect('./?share=1', 303);
+  })());
+});
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
