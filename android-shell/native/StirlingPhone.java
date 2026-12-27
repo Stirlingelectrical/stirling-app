@@ -167,6 +167,146 @@ public class StirlingPhone extends Plugin {
         return new long[] { -1 };
     }
 
+    // ---- every contact with a phone number, and whether it already has the label ----
+    @PluginMethod
+    public void listContacts(PluginCall call) {
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            requestPermissionForAlias("contacts", call, "listDone");
+            return;
+        }
+        doList(call);
+    }
+
+    @PermissionCallback
+    private void listDone(PluginCall call) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) doList(call);
+        else call.reject("Contacts permission was not allowed");
+    }
+
+    private void doList(PluginCall call) {
+        String group = call.getString("group", "Customers");
+        Cursor c = null;
+        try {
+            java.util.HashSet<Long> tagged = new java.util.HashSet<>();
+            String in = groupIds(group);
+            if (in.length() > 0) {
+                c = getContext().getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                    new String[] { ContactsContract.Data.CONTACT_ID },
+                    ContactsContract.Data.MIMETYPE + "=? AND " + ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID + " IN (" + in + ")",
+                    new String[] { ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE }, null);
+                while (c != null && c.moveToNext()) tagged.add(c.getLong(0));
+                if (c != null) c.close();
+            }
+            java.util.LinkedHashMap<Long, JSObject> m = new java.util.LinkedHashMap<>();
+            java.util.HashMap<Long, JSArray> nums = new java.util.HashMap<>();
+            c = getContext().getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[] { ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER },
+                null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC");
+            while (c != null && c.moveToNext()) {
+                long id = c.getLong(0);
+                if (!m.containsKey(id)) {
+                    JSObject o = new JSObject();
+                    o.put("id", String.valueOf(id));
+                    o.put("name", c.getString(1) == null ? "" : c.getString(1));
+                    o.put("tagged", tagged.contains(id));
+                    m.put(id, o);
+                    nums.put(id, new JSArray());
+                }
+                if (c.getString(2) != null) nums.get(id).put(c.getString(2));
+            }
+            JSArray out = new JSArray();
+            for (Long id : m.keySet()) { JSObject o = m.get(id); o.put("phones", nums.get(id)); out.put(o); }
+            JSObject r = new JSObject();
+            r.put("contacts", out);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Could not read contacts: " + e.getMessage());
+        } finally { if (c != null) c.close(); }
+    }
+
+    // ---- put the label on (or take it off) one contact. Nothing else on the contact is touched ----
+    @PluginMethod
+    public void labelContact(PluginCall call) {
+        if (getPermissionState("contacts") != PermissionState.GRANTED) { call.reject("Contacts permission was not allowed"); return; }
+        String group = call.getString("group", "Customers");
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", true));
+        long id;
+        try { id = Long.parseLong(call.getString("id", "")); } catch (Exception e) { call.reject("No contact"); return; }
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        Cursor c = null;
+        try {
+            if (!on) {
+                String in = groupIds(group);
+                if (in.length() > 0) cr.delete(ContactsContract.Data.CONTENT_URI,
+                    ContactsContract.Data.CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=? AND " + ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID + " IN (" + in + ")",
+                    new String[] { String.valueOf(id), ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE });
+                call.resolve();
+                return;
+            }
+            // a label only works on a contact saved in the same account, so prefer the Google copy
+            long raw = -1; String an = null, at = null; int best = 0;
+            c = cr.query(ContactsContract.RawContacts.CONTENT_URI,
+                new String[] { ContactsContract.RawContacts._ID, ContactsContract.RawContacts.ACCOUNT_NAME, ContactsContract.RawContacts.ACCOUNT_TYPE },
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
+                new String[] { String.valueOf(id) }, null);
+            while (c != null && c.moveToNext()) {
+                String t = c.getString(2);
+                int score = "com.google".equals(t) ? 3 : t != null && (t.startsWith("com.osp.app.signin") || t.startsWith("vnd.sec.contact.phone")) ? 2 : t == null ? 1 : 0;
+                if (score > best) { best = score; raw = c.getLong(0); an = c.getString(1); at = t; }
+            }
+            if (c != null) { c.close(); c = null; }
+            if (raw < 0) { call.reject("This contact is saved somewhere that has no labels"); return; }
+            long gid = groupIn(group, an, at);
+            if (gid < 0) { call.reject("Could not make the label"); return; }
+            c = cr.query(ContactsContract.Data.CONTENT_URI, new String[] { ContactsContract.Data._ID },
+                ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=? AND " + ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID + "=?",
+                new String[] { String.valueOf(raw), ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE, String.valueOf(gid) }, null);
+            boolean has = c != null && c.moveToFirst();
+            if (!has) {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(ContactsContract.Data.RAW_CONTACT_ID, raw);
+                v.put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE);
+                v.put(ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID, gid);
+                if (cr.insert(ContactsContract.Data.CONTENT_URI, v) == null) { call.reject("Could not add the label"); return; }
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not change the label: " + e.getMessage());
+        } finally { if (c != null) c.close(); }
+    }
+
+    // ids of every group with this name, as "1,2,3"
+    private String groupIds(String title) {
+        StringBuilder b = new StringBuilder();
+        Cursor c = null;
+        try {
+            c = getContext().getContentResolver().query(ContactsContract.Groups.CONTENT_URI,
+                new String[] { ContactsContract.Groups._ID, ContactsContract.Groups.TITLE }, ContactsContract.Groups.DELETED + "=0", null, null);
+            while (c != null && c.moveToNext()) if (title.equalsIgnoreCase(c.getString(1))) { if (b.length() > 0) b.append(","); b.append(c.getLong(0)); }
+        } finally { if (c != null) c.close(); }
+        return b.toString();
+    }
+
+    // the group with this name in this account; made if it is not there
+    private long groupIn(String title, String an, String at) {
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        Cursor c = null;
+        try {
+            c = cr.query(ContactsContract.Groups.CONTENT_URI,
+                new String[] { ContactsContract.Groups._ID, ContactsContract.Groups.TITLE, ContactsContract.Groups.ACCOUNT_NAME, ContactsContract.Groups.ACCOUNT_TYPE },
+                ContactsContract.Groups.DELETED + "=0", null, null);
+            while (c != null && c.moveToNext())
+                if (title.equalsIgnoreCase(c.getString(1)) && java.util.Objects.equals(an, c.getString(2)) && java.util.Objects.equals(at, c.getString(3))) return c.getLong(0);
+        } finally { if (c != null) c.close(); }
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(ContactsContract.Groups.TITLE, title);
+        v.put(ContactsContract.Groups.GROUP_VISIBLE, 1);
+        v.put(ContactsContract.Groups.ACCOUNT_NAME, an);
+        v.put(ContactsContract.Groups.ACCOUNT_TYPE, at);
+        Uri u = cr.insert(ContactsContract.Groups.CONTENT_URI, v);
+        return u == null ? -1 : android.content.ContentUris.parseId(u);
+    }
+
     private String contactName(String number) {
         if (number == null || number.length() == 0) return "";
         if (getPermissionState("contacts") != PermissionState.GRANTED) return "";
