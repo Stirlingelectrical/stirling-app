@@ -35,7 +35,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // the page itself
   if (isShell(req, url)) {
-    const fresh = fetch(new Request(url.origin + url.pathname, { cache: 'no-store' })).then(r => {
+    const fresh = fetch(new Request(url.origin + url.pathname + '?u=' + Date.now(), { cache: 'no-store' })).then(r => {
       if (r && r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(SHELL, cp)); }
       return r;
     });
