@@ -4,6 +4,10 @@ import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
+import android.app.Activity;
+import android.speech.RecognizerIntent;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -62,6 +66,33 @@ public class StirlingPhone extends Plugin {
             PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
             r.put("versionCode", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
         } catch (Exception e) {}
+        call.resolve(r);
+    }
+
+    // ---- talk to type: the phone's own voice box, gives back the words ----
+    @PluginMethod
+    public void listen(PluginCall call) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-CA");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, call.getString("prompt", "Talk now"));
+        try {
+            startActivityForResult(call, i, "listenDone");
+        } catch (Exception e) {
+            call.reject("no speech app found");
+        }
+    }
+
+    @ActivityCallback
+    private void listenDone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        String t = "";
+        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+            ArrayList<String> a = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (a != null && a.size() > 0) t = a.get(0);
+        }
+        JSObject r = new JSObject();
+        r.put("text", t);
         call.resolve(r);
     }
 
