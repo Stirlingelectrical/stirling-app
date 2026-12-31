@@ -43,10 +43,10 @@ self.addEventListener('fetch', e => {
       e.respondWith(fresh.catch(() => caches.match(SHELL)));
       return;
     }
-    // network first (3.5 s), saved copy if the signal is bad
+    // network first (1.2 s), saved copy if the signal is bad
     e.respondWith(new Promise(res => {
       let done = false;
-      const t = setTimeout(() => { caches.match(SHELL).then(h => { if (h && !done) { done = true; res(h); } }); }, 3500);
+      const t = setTimeout(() => { caches.match(SHELL).then(h => { if (h && !done) { done = true; res(h); } }); }, 1200);
       fresh.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } })
         .catch(() => caches.match(SHELL).then(h => { if (!done) { done = true; clearTimeout(t); res(h || Response.error()); } }));
     }));
